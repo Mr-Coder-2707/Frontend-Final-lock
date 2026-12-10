@@ -28,7 +28,7 @@ pnpm dev
 
 In PowerShell, run `Copy-Item` as shown; on macOS/Linux use `cp .env.example .env`. Visitors can select **Explore Platform** on the landing page to enter the browser-only workspace without an account. Sample metrics are illustrative. Files added in preview remain in the current browser session and are not uploaded or processed.
 
-`LOCAL_BACKEND_ENABLED=1` selects the Next.js server runtime required by the API route handlers. The included SQLite database is for development only.
+The API route handlers use the Next.js server runtime. The included SQLite database is for development only.
 
 ## Environment variables
 
@@ -54,7 +54,7 @@ pnpm exec tsc --noEmit     # Type-check the project
 pnpm build                 # Build for the Next.js server runtime
 ```
 
-Run `pnpm build` with `LOCAL_BACKEND_ENABLED=1`. Prisma commands initialize or migrate the local SQLite database; do not run database reset commands against production data.
+Run `pnpm build` to create the production build. Prisma commands initialize or migrate the local SQLite database; do not run database reset commands against production data.
 
 ## Deployment
 

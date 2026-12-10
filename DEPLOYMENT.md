@@ -11,8 +11,7 @@ The root project is configured for the Next.js server runtime. The dynamic handl
    - Install command: `pnpm install --frozen-lockfile`
    - Build command: `pnpm build`
    - Output directory: leave unset so Vercel uses Next.js output.
-5. Add `LOCAL_BACKEND_ENABLED=1` to Production, Preview, and Development environments before building. This prevents the project config from selecting static export.
-6. Deploy only when ready. This work has not deployed the project.
+5. Deploy only when ready. This work has not deployed the project.
 
 ## Environment variables
 
@@ -20,7 +19,6 @@ The root project is configured for the Next.js server runtime. The dynamic handl
 
 | Variable | Required for | Scope | Value |
 | --- | --- | --- | --- |
-| `LOCAL_BACKEND_ENABLED` | Vercel server build | Build time, non-secret | `1` in each Vercel environment |
 | `NEXT_PUBLIC_SITE_URL` | Canonical and social metadata | Public, build time | `https://carbona.me` in Production |
 | `NEXT_PUBLIC_API_BASE_URL` | Live operational data from a compatible external API | Public, build time | Leave blank for showcase; otherwise provide the API origin |
 | `NEXT_PUBLIC_AI_API_BASE_URL` | Live chat and AI requests through a compatible external service | Public, build time | Leave blank until the AI service is available |
