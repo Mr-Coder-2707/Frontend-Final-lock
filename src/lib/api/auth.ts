@@ -1,5 +1,11 @@
 import { ApiError, clearDevAuth, getDevAuth, requestAt, setDevAuth } from "./client";
-import type { SessionUser, RegisterCompanyRequest, RegisterEmployeeRequest, LoginRequest } from "./types";
+import type {
+  LoginRequest,
+  RegistrationResult,
+  RegisterCompanyRequest,
+  RegisterEmployeeRequest,
+  SessionUser,
+} from "./types";
 
 function productionAuthRequest<T>(
   path: string,
@@ -79,13 +85,13 @@ export const authApi = {
   },
   registerCompany: async (body: RegisterCompanyRequest) => {
     if (process.env.NODE_ENV === "production") {
-      return productionAuthRequest<SessionUser>("/api/auth/register/company", "POST", body);
+      return productionAuthRequest<RegistrationResult>("/api/auth/register/company", "POST", body);
     }
     throw new ApiError(501, "NOT_IMPLEMENTED", "NOT_IMPLEMENTED");
   },
   registerEmployee: async (body: RegisterEmployeeRequest) => {
     if (process.env.NODE_ENV === "production") {
-      return productionAuthRequest<SessionUser>("/api/auth/register/employee", "POST", body);
+      return productionAuthRequest<RegistrationResult>("/api/auth/register/employee", "POST", body);
     }
     throw new ApiError(501, "NOT_IMPLEMENTED", "NOT_IMPLEMENTED");
   },

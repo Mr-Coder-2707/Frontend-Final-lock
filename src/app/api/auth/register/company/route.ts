@@ -1,8 +1,16 @@
 import { createHash } from "node:crypto";
 import { db } from "@/lib/db";
-import { hashPassword, signToken, SESSION_COOKIE, SESSION_MAX_AGE } from "@/lib/auth/crypto";
+import { hashPassword, SESSION_MAX_AGE } from "@/lib/auth/crypto";
 import { z } from "zod";
 import { consumeRateLimit } from "@/lib/server/rate-limit";
+import { mapSupabaseAuthError } from "@/lib/auth/supabase-errors";
+import { setSessionCookie } from "@/lib/auth/session-cookie";
+import {
+  accountAuthConfigurationError,
+  createSupabaseAuthClient,
+  removeSupabaseAuthUser,
+} from "@/lib/server/supabase-auth";
+import { serializeSessionUser } from "@/lib/auth/session";
 
 const schema = z.object({
   company: z.object({
@@ -21,16 +29,16 @@ const schema = z.object({
   }),
 });
 
-const authUnavailableInProduction = process.env.NODE_ENV === "production";
-
 export async function POST(req: Request) {
-  if (authUnavailableInProduction) {
-    return Response.json({ error: "AUTH_UNAVAILABLE" }, { status: 503 });
-  }
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "INVALID_REQUEST" }, { status: 400 });
   const { company: c, admin: a } = parsed.data;
   if (a.password.length < 12) return Response.json({ error: "WEAK_PASSWORD" }, { status: 400 });
+  if (process.env.NODE_ENV === "production") {
+    const configurationError = accountAuthConfigurationError();
+    if (configurationError) return Response.json({ error: configurationError }, { status: 503 });
+  }
+
   const email = a.email.toLowerCase();
   const emailHash = createHash("sha256").update(email).digest("hex");
   if (!(await consumeRateLimit(`auth-register-company:${emailHash}`, { limit: 5, windowMs: 60 * 60_000 }))) {
@@ -48,6 +56,60 @@ export async function POST(req: Request) {
     if (existingTax) return Response.json({ error: "TAX_REGISTRATION_TAKEN" }, { status: 409 });
   }
 
+  if (process.env.NODE_ENV === "production") {
+    const supabase = createSupabaseAuthClient();
+    const { data: authData, error: authError } = await supabase.auth.signUp({
+      email,
+      password: a.password,
+      options: {
+        data: { full_name: a.name.trim() },
+        emailRedirectTo: process.env.NEXT_PUBLIC_SITE_URL?.trim(),
+      },
+    });
+    if (authError) {
+      const failure = mapSupabaseAuthError(authError);
+      return Response.json({ error: failure.code }, { status: failure.status });
+    }
+    if (!authData.user || authData.user.identities?.length === 0) {
+      return Response.json({ error: "EMAIL_TAKEN" }, { status: 409 });
+    }
+
+    let created: Awaited<ReturnType<typeof createCompanyAndAdmin>>;
+    try {
+      created = await createCompanyAndAdmin({
+        company: c,
+        adminName: a.name.trim(),
+        email,
+        authUserId: authData.user.id,
+      });
+    } catch (error) {
+      try {
+        await removeSupabaseAuthUser(authData.user.id);
+      } catch (cleanupError) {
+        console.error("[auth] failed to roll back Supabase signup:", cleanupError);
+      }
+      if (isUniqueConstraintError(error, "name")) {
+        return Response.json({ error: "COMPANY_TAKEN" }, { status: 409 });
+      }
+      if (isUniqueConstraintError(error, "email")) {
+        return Response.json({ error: "EMAIL_TAKEN" }, { status: 409 });
+      }
+      if (isUniqueConstraintError(error, "taxRegistration")) {
+        return Response.json({ error: "TAX_REGISTRATION_TAKEN" }, { status: 409 });
+      }
+      console.error("[auth] failed to create company profile:", error);
+      return Response.json({ error: "ACCOUNT_SETUP_FAILED" }, { status: 503 });
+    }
+
+    const sessionUser = serializeSessionUser({ ...created.user, company: created.company });
+    if (authData.session) await setSessionCookie(sessionUser, SESSION_MAX_AGE);
+    return Response.json({
+      user: authData.session ? sessionUser : null,
+      email,
+      emailConfirmationRequired: !authData.session,
+    }, { status: 201 });
+  }
+
   const { company, user } = await db.$transaction(async (tx) => {
     const company = await tx.company.create({
       data: {
@@ -55,7 +117,7 @@ export async function POST(req: Request) {
         industry: c.industry,
         location: c.location,
         size: c.size,
-        taxRegistration: c.taxRegistration?.trim().toUpperCase() || "",
+        taxRegistration: c.taxRegistration?.trim().toUpperCase() || null,
         employeeCount: c.employeeCount,
         facilityNumbers: JSON.stringify([...new Set(c.facilityNumbers)]),
       },
@@ -74,15 +136,7 @@ export async function POST(req: Request) {
     return { company, user };
   });
 
-  const token = signToken({ sub: user.id, companyId: user.companyId, role: user.role }, SESSION_MAX_AGE);
-  const store = await (await import("next/headers")).cookies();
-  store.set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: SESSION_MAX_AGE,
-    secure: process.env.NODE_ENV === "production",
-  });
+  await setSessionCookie(user);
 
   return Response.json({
     id: user.id,
@@ -105,4 +159,54 @@ export async function POST(req: Request) {
       createdAt: company.createdAt.toISOString(),
     },
   });
+}
+
+async function createCompanyAndAdmin({
+  company: c,
+  adminName,
+  email,
+  authUserId,
+}: {
+  company: z.infer<typeof schema>["company"];
+  adminName: string;
+  email: string;
+  authUserId: string;
+}) {
+  return db.$transaction(async (tx) => {
+    const company = await tx.company.create({
+      data: {
+        name: c.name.trim(),
+        industry: c.industry,
+        location: c.location,
+        size: c.size,
+        taxRegistration: c.taxRegistration?.trim().toUpperCase() || null,
+        employeeCount: c.employeeCount,
+        facilityNumbers: JSON.stringify([...new Set(c.facilityNumbers)]),
+      },
+    });
+    const user = await tx.user.create({
+      data: {
+        companyId: company.id,
+        authUserId,
+        name: adminName,
+        email,
+        passwordHash: null,
+        role: "COMPANY_ADMIN",
+        department: "Administration",
+        status: "ACTIVE",
+      },
+    });
+    return { company, user };
+  });
+}
+
+function isUniqueConstraintError(error: unknown, field: string): boolean {
+  if (typeof error !== "object" || error === null || !("code" in error) || error.code !== "P2002") return false;
+  if (!("meta" in error) || typeof error.meta !== "object" || error.meta === null || !("target" in error.meta)) {
+    return false;
+  }
+  const target = error.meta.target;
+  return Array.isArray(target)
+    ? target.includes(field)
+    : typeof target === "string" && target.includes(field);
 }

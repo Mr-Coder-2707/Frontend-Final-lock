@@ -329,7 +329,7 @@ export function SettingsPage() {
                         industry: user.company.industry,
                         location: user.company.location,
                         size: user.company.size,
-                        taxRegistration: user.company.taxRegistration,
+                        taxRegistration: user.company.taxRegistration ?? "",
                         employeeCount: String(user.company.employeeCount ?? 0),
                         facilityNumbers: user.company.facilityNumbers?.join(", ") ?? "",
                       });

@@ -247,6 +247,7 @@ export const en = {
       createAccount: "Create Account",
       invalidCredentials: "Invalid email or password",
       accountInactive: "This account is inactive. Contact your company admin.",
+      emailNotConfirmed: "Confirm your email address using the link we sent before signing in.",
       googleUnavailable: "Google sign-in requires backend OAuth configuration.",
     },
     registerType: {
@@ -298,6 +299,9 @@ export const en = {
         title: "Account created",
         desc: "Your company workspace is ready. Redirecting to the dashboard…",
         go: "Go to Dashboard",
+        confirmationTitle: "Check your email",
+        confirmationDesc: "We sent a confirmation link to {email}. Confirm your address, then sign in to continue.",
+        confirmationGo: "Go to Sign In",
       },
       sizes: ["1-50 employees", "51-200 employees", "201-500 employees", "501-1000 employees", "1000+ employees"],
       industries: [
@@ -329,6 +333,9 @@ export const en = {
       invalidCode: "This invitation code is invalid or already used",
       emailTaken: "An account with this email already exists",
       mismatch: "Passwords do not match",
+      confirmationTitle: "Check your email",
+      confirmationDesc: "We sent a confirmation link to {email}. Confirm your address, then sign in to join your company.",
+      confirmationGo: "Go to Sign In",
     },
     forgot: {
       title: "Reset your password",

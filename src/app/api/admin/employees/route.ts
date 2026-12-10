@@ -2,7 +2,6 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { withSession } from "@/lib/auth/session";
-import { hashPassword } from "@/lib/auth/crypto";
 import type { Role } from "@/lib/api/types";
 
 const VALID_ROLES: Role[] = ["COMPANY_ADMIN", "MANAGER", "ANALYST", "VIEWER"];
@@ -72,14 +71,12 @@ export async function POST(req: Request) {
 
     const role = VALID_ROLES.includes(body.role as Role) ? (body.role as Role) : "VIEWER";
     const code = `NC-EMP-${new Date().getFullYear()}-${randomBytes(8).toString("hex").toUpperCase()}`;
-    const passwordHash = hashPassword(randomBytes(32).toString("base64url"));
     const { employee, invite } = await db.$transaction(async (tx) => {
       const employee = await tx.user.create({
         data: {
           companyId: user.companyId,
           name: body.name,
           email,
-          passwordHash,
           role,
           department: body.department || "Sustainability",
           status: "PENDING",

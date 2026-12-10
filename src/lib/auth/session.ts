@@ -1,15 +1,16 @@
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { SESSION_COOKIE, verifyToken } from "./crypto";
+import type { SessionUser } from "@/lib/api/types";
 
-export type SessionUser = {
+type UserWithCompany = {
   id: string;
   name: string;
   email: string;
   role: string;
   department: string;
   status: string;
-  preferences: Record<string, unknown>;
+  preferences: string;
   companyId: string;
   company: {
     id: string;
@@ -17,27 +18,14 @@ export type SessionUser = {
     industry: string;
     location: string;
     size: string;
-    taxRegistration: string;
+    taxRegistration: string | null;
     employeeCount: number;
-    facilityNumbers: string[];
-    createdAt: string;
+    facilityNumbers: string;
+    createdAt: Date;
   };
 };
 
-/** Reads the session cookie and loads the full user + company context. */
-export async function getSessionUser(): Promise<SessionUser | null> {
-  const store = await cookies();
-  const token = store.get(SESSION_COOKIE)?.value;
-  if (!token) return null;
-  const payload = verifyToken(token);
-  if (!payload) return null;
-
-  const user = await db.user.findUnique({
-    where: { id: payload.sub },
-    include: { company: true },
-  });
-  if (!user || user.status === "INACTIVE") return null;
-
+export function serializeSessionUser(user: UserWithCompany): SessionUser {
   let preferences: Record<string, unknown> = {};
   try {
     preferences = JSON.parse(user.preferences || "{}");
@@ -49,9 +37,9 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     id: user.id,
     name: user.name,
     email: user.email,
-    role: user.role,
+    role: sessionRole(user.role),
     department: user.department,
-    status: user.status,
+    status: sessionStatus(user.status),
     preferences,
     companyId: user.companyId,
     company: {
@@ -66,6 +54,45 @@ export async function getSessionUser(): Promise<SessionUser | null> {
       createdAt: user.company.createdAt.toISOString(),
     },
   };
+}
+
+function sessionRole(value: string): SessionUser["role"] {
+  switch (value) {
+    case "COMPANY_ADMIN":
+    case "MANAGER":
+    case "ANALYST":
+    case "VIEWER":
+      return value;
+    default:
+      throw new Error(`Unknown user role in account record: ${value}`);
+  }
+}
+
+function sessionStatus(value: string): SessionUser["status"] {
+  switch (value) {
+    case "ACTIVE":
+    case "PENDING":
+    case "INACTIVE":
+      return value;
+    default:
+      throw new Error(`Unknown user status in account record: ${value}`);
+  }
+}
+
+/** Reads the session cookie and loads the full user + company context. */
+export async function getSessionUser(): Promise<SessionUser | null> {
+  const store = await cookies();
+  const token = store.get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+  const payload = verifyToken(token);
+  if (!payload) return null;
+
+  const user = await db.user.findUnique({
+    where: { id: payload.sub },
+    include: { company: true },
+  });
+  if (!user || user.status === "INACTIVE") return null;
+  return serializeSessionUser(user);
 }
 
 export function unauthorized() {

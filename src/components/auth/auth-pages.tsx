@@ -14,7 +14,7 @@ import { navigate } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import { authApi } from "@/lib/api/auth";
 import { ApiError, isServiceUnavailable } from "@/lib/api/client";
-import type { SessionUser } from "@/lib/api/types";
+import type { RegistrationResult } from "@/lib/api/types";
 import { useSession } from "@/store/session";
 import { Logo } from "@/components/shared/logo";
 import { Button } from "@/components/ui/button";
@@ -94,6 +94,8 @@ function LoginPage() {
         setFormError(t("auth.login.invalidCredentials"));
       } else if (err instanceof ApiError && err.code === "ACCOUNT_INACTIVE") {
         setFormError(t("auth.login.accountInactive"));
+      } else if (err instanceof ApiError && err.code === "EMAIL_NOT_CONFIRMED") {
+        setFormError(t("auth.login.emailNotConfirmed"));
       } else if (err instanceof ApiError && err.code === "RATE_LIMITED") {
         setFormError(t("common.rateLimited"));
       } else if (isServiceUnavailable(err)) {
@@ -309,15 +311,18 @@ function RegisterCompanyPage() {
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({});
   const [formError, setFormError] = React.useState<string | null>(null);
   const [pending, setPending] = React.useState(false);
-  const [createdUser, setCreatedUser] = React.useState<SessionUser | null>(null);
+  const [registrationResult, setRegistrationResult] = React.useState<RegistrationResult | null>(null);
 
   const progressLabels = [0, 1, 2].map((i) => t(`auth.registerCompany.progress.${i}`));
 
   const finishRegistration = React.useCallback(() => {
-    if (!createdUser) return;
-    setSessionUser(createdUser);
-    navigate("/dashboard");
-  }, [createdUser, setSessionUser]);
+    if (registrationResult?.user) {
+      setSessionUser(registrationResult.user);
+      navigate("/dashboard");
+      return;
+    }
+    navigate("/login");
+  }, [registrationResult, setSessionUser]);
 
   function handleStep1Continue(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -368,8 +373,8 @@ function RegisterCompanyPage() {
         },
         admin: { name: admin.name.trim(), email: admin.email.trim(), password: admin.password },
       })
-      .then((user) => {
-        setCreatedUser(user);
+      .then((result) => {
+        setRegistrationResult(result);
         setFieldErrors({});
         setStep(3);
       })
@@ -403,15 +408,22 @@ function RegisterCompanyPage() {
             <Check className="size-7" aria-hidden="true" />
           </span>
           <h3 className="display mt-5 text-2xl font-semibold text-foreground">
-            {t("auth.registerCompany.step3.title")}
+            {t(registrationResult?.emailConfirmationRequired
+              ? "auth.registerCompany.step3.confirmationTitle"
+              : "auth.registerCompany.step3.title")}
           </h3>
-          <p className="mt-2 text-sm text-muted-foreground">{t("auth.registerCompany.step3.desc")}</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {registrationResult?.emailConfirmationRequired
+              ? t("auth.registerCompany.step3.confirmationDesc", { email: registrationResult.email })
+              : t("auth.registerCompany.step3.desc")}
+          </p>
           <Button
             className="mt-6 h-11 w-full"
             onClick={finishRegistration}
-            disabled={!createdUser}
           >
-            {t("auth.registerCompany.step3.go")}
+            {t(registrationResult?.emailConfirmationRequired
+              ? "auth.registerCompany.step3.confirmationGo"
+              : "auth.registerCompany.step3.go")}
           </Button>
         </div>
       </AuthShell>
@@ -649,6 +661,7 @@ function RegisterEmployeePage() {
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({});
   const [formError, setFormError] = React.useState<string | null>(null);
   const [pending, setPending] = React.useState(false);
+  const [confirmationEmail, setConfirmationEmail] = React.useState<string | null>(null);
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -668,8 +681,13 @@ function RegisterEmployeePage() {
     setPending(true);
     authApi
       .registerEmployee({ code: code.trim(), name: name.trim(), email: email.trim(), password })
-      .then((user) => {
-        setUser(user);
+      .then((result) => {
+        if (result.emailConfirmationRequired) {
+          setConfirmationEmail(result.email);
+          setPending(false);
+          return;
+        }
+        setUser(result.user);
         navigate("/dashboard");
       })
       .catch((err: unknown) => {
@@ -687,6 +705,23 @@ function RegisterEmployeePage() {
         }
         setPending(false);
       });
+  }
+
+  if (confirmationEmail) {
+    return (
+      <AuthShell>
+        <AuthHeader
+          titleKey="auth.registerEmployee.confirmationTitle"
+          subtitleKey="auth.registerEmployee.subtitle"
+        />
+        <p className="text-sm text-muted-foreground">
+          {t("auth.registerEmployee.confirmationDesc", { email: confirmationEmail })}
+        </p>
+        <Button className="mt-6 h-11 w-full" onClick={() => navigate("/login")}>
+          {t("auth.registerEmployee.confirmationGo")}
+        </Button>
+      </AuthShell>
+    );
   }
 
   return (

@@ -240,6 +240,7 @@ export const ar: Dictionary = {
       createAccount: "إنشاء حساب",
       invalidCredentials: "البريد الإلكتروني أو كلمة المرور غير صحيحة",
       accountInactive: "هذا الحساب غير نشط. تواصل مع مسؤول شركتك.",
+      emailNotConfirmed: "أكد بريدك الإلكتروني من الرابط المرسل إليك قبل تسجيل الدخول.",
       googleUnavailable: "تسجيل الدخول عبر Google يتطلب إعداد OAuth على الخادم الخلفي.",
     },
     registerType: {
@@ -291,6 +292,9 @@ export const ar: Dictionary = {
         title: "تم إنشاء الحساب",
         desc: "مساحة عمل شركتك جاهزة. جارٍ التحويل إلى لوحة التحكم…",
         go: "الذهاب إلى لوحة التحكم",
+        confirmationTitle: "تحقق من بريدك الإلكتروني",
+        confirmationDesc: "أرسلنا رابط تأكيد إلى {email}. أكد بريدك ثم سجّل الدخول للمتابعة.",
+        confirmationGo: "الانتقال إلى تسجيل الدخول",
       },
       sizes: ["1-50 موظفًا", "51-200 موظف", "201-500 موظف", "501-1000 موظف", "أكثر من 1000 موظف"],
       industries: [
@@ -322,6 +326,9 @@ export const ar: Dictionary = {
       invalidCode: "رمز الدعوة غير صالح أو مستخدم بالفعل",
       emailTaken: "يوجد حساب بالفعل بهذا البريد الإلكتروني",
       mismatch: "كلمتا المرور غير متطابقتين",
+      confirmationTitle: "تحقق من بريدك الإلكتروني",
+      confirmationDesc: "أرسلنا رابط تأكيد إلى {email}. أكد بريدك ثم سجّل الدخول للانضمام إلى شركتك.",
+      confirmationGo: "الانتقال إلى تسجيل الدخول",
     },
     forgot: {
       title: "إعادة تعيين كلمة المرور",

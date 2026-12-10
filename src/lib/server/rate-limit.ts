@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 
-/** Persistent fixed-window limit stored in the application's SQLite database. */
+/** Persistent fixed-window limit stored in the application's PostgreSQL database. */
 export async function consumeRateLimit(
   key: string,
   { limit, windowMs }: { limit: number; windowMs: number },

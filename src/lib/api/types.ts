@@ -11,7 +11,7 @@ export type Company = {
   industry: string;
   location: string;
   size: string;
-  taxRegistration: string;
+  taxRegistration: string | null;
   employeeCount: number;
   facilityNumbers: string[];
   createdAt: string;
@@ -265,6 +265,9 @@ export type RegisterEmployeeRequest = {
   email: string;
   password: string;
 };
+export type RegistrationResult =
+  | { user: SessionUser; emailConfirmationRequired: false; email: string }
+  | { user: null; emailConfirmationRequired: true; email: string };
 export type AddEmployeeRequest = { name: string; email: string; role: Role; department: string };
 export type UpdateEmployeeRequest = { name?: string; role?: Role; department?: string };
 export type ReportConfigRequest = {

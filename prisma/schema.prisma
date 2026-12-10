@@ -4,15 +4,16 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 // ---------------------------------------------------------------------------
 // CARBONA — production schema
 // Companies are the tenant root; users belong to one company; all operational
 // data (monthly activity records, production line readings) is scoped to a
-// company so the same API layer works when swapped to a remote backend.
+// company and persists in the Supabase PostgreSQL database.
 // ---------------------------------------------------------------------------
 
 model Company {
@@ -21,7 +22,7 @@ model Company {
   industry        String
   location        String
   size            String
-  taxRegistration String   @unique @default("")
+  taxRegistration String?  @unique
   employeeCount   Int      @default(0)
   facilityNumbers String   @default("[]")
   createdAt       DateTime @default(now())
@@ -70,9 +71,10 @@ model SubscriptionEvent {
 model User {
   id           String   @id @default(cuid())
   companyId    String
+  authUserId   String?  @unique
   name         String
   email        String   @unique
-  passwordHash String
+  passwordHash String?
   role         String   // COMPANY_ADMIN | MANAGER | ANALYST | VIEWER
   department   String   @default("")
   status       String   @default("ACTIVE") // ACTIVE | PENDING | INACTIVE
