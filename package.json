@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3000",
-    "build": "next build",
+    "build": "prisma generate && next build",
+    "postinstall": "prisma generate",
     "lint": "eslint src tests next.config.ts",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "db:push": "prisma db push",
