@@ -68,6 +68,20 @@ const SettingsPage = dynamic(
   () => import("@/components/app/settings-page").then((m) => ({ default: m.SettingsPage })),
   { ssr: false, loading: () => <RouteFallback /> },
 );
+const SubscriptionPages = dynamic(
+  () => import("@/components/app/subscription-pages").then((m) => ({
+    default: m.SubscriptionManagementPage,
+  })),
+  { ssr: false, loading: () => <RouteFallback /> },
+);
+const PricingPage = dynamic(
+  () => import("@/components/app/subscription-pages").then((m) => ({ default: m.PricingPage })),
+  { ssr: false, loading: () => <RouteFallback /> },
+);
+const CheckoutPage = dynamic(
+  () => import("@/components/app/subscription-pages").then((m) => ({ default: m.CheckoutPage })),
+  { ssr: false, loading: () => <RouteFallback /> },
+);
 
 const AUTH_ROUTES = ["/login", "/register/type", "/register/company", "/register/employee", "/forgot-password"];
 
@@ -84,6 +98,7 @@ const PRIVATE_ROUTE_TITLES: Record<string, string> = {
   "/reports": "Reports",
   "/ai-assistant": "AI assistant",
   "/settings": "Settings",
+  "/subscription": "Subscription",
 };
 
 const APP_ROUTES: Record<string, () => React.ReactNode> = {
@@ -94,6 +109,7 @@ const APP_ROUTES: Record<string, () => React.ReactNode> = {
   "/reports": () => <ReportsPage />,
   "/ai-assistant": () => <AiAssistantPage />,
   "/settings": () => <SettingsPage />,
+  "/subscription": () => <SubscriptionPages />,
 };
 
 export function AppRoot() {
@@ -104,10 +120,15 @@ export function AppRoot() {
   const setUser = useSession((s) => s.setUser);
 
   useEffect(() => {
-    const isPublicRoute = route === "/" || route === "";
-    const title = isPublicRoute
-      ? "Carbon Footprint Management for Egyptian Industry | CARBONA"
-      : `${PRIVATE_ROUTE_TITLES[route] ?? "Page not found"} | CARBONA`;
+    const isPublicRoute = route === "/" || route === "" || route === "/pricing";
+    const title =
+      route === "/pricing"
+        ? "Plans and pricing | CARBONA"
+        : route.startsWith("/checkout/")
+          ? "Checkout unavailable | CARBONA"
+          : isPublicRoute
+            ? "Carbon Footprint Management for Egyptian Industry | CARBONA"
+            : `${PRIVATE_ROUTE_TITLES[route] ?? "Page not found"} | CARBONA`;
     const robotsContent = isPublicRoute ? "index, follow" : "noindex, nofollow";
     const syncMetadata = () => {
       if (document.title !== title) document.title = title;
@@ -144,7 +165,8 @@ export function AppRoot() {
 
   // Signed-in users never see auth screens; signed-out users never see the app.
   const isAuthRoute = AUTH_ROUTES.includes(route);
-  const isAppRoute = route in APP_ROUTES;
+  const isCheckoutRoute = route.startsWith("/checkout/");
+  const isAppRoute = route in APP_ROUTES || isCheckoutRoute;
 
   // Hand the boot splash over to React as soon as the app root is live.
   useEffect(() => {
@@ -162,7 +184,7 @@ export function AppRoot() {
   const showSplash =
     status === "loading" ||
     (isAuthRoute && status === "authenticated") ||
-    (isAppRoute && status === "unauthenticated");
+    ((isAppRoute || route === "/subscription") && status === "unauthenticated");
 
   return (
     <>
@@ -175,6 +197,14 @@ export function AppRoot() {
         // Public landing
         route === "/" || route === "" ? (
           <LandingPage />
+        ) : route === "/pricing" ? (
+          <PricingPage />
+        ) : isCheckoutRoute ? (
+          status === "authenticated" ? (
+            <CheckoutPage route={route} />
+          ) : (
+            <SplashScreen />
+          )
         ) : // Auth screens
         isAuthRoute ? (
           <AuthPages route={route} />

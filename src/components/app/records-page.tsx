@@ -1,6 +1,7 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, Download } from "lucide-react";
 import { recordsApi } from "@/lib/api/records";
 import { useI18n } from "@/lib/i18n";
@@ -12,6 +13,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { UploadTab } from "./records-upload";
+import { carbonaApi } from "@/lib/api/carbona";
+import { Input } from "@/components/ui/input";
+import { useSession } from "@/store/session";
 
 const CARD =
   "rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(22,36,27,0.05)]";
@@ -27,8 +31,6 @@ const RECORD_COLUMNS = [
   "energy",
   "output",
 ] as const;
-/** Scope of each emission factor row — mirrors records.factors.rows in en/ar dictionaries. */
-const FACTOR_SCOPES = [2, 1, 1, 1, 1, 3] as const;
 
 /** Split "Jan 2025" / "يناير 2025" into month name + muted year. */
 function splitMonthYear(label: string): { name: string; year: string } {
@@ -71,6 +73,7 @@ export function RecordsPage() {
             <TabsTrigger value="all">{t("records.tabs.all")}</TabsTrigger>
             <TabsTrigger value="validation">{t("records.tabs.validation")}</TabsTrigger>
             <TabsTrigger value="factors">{t("records.tabs.factors")}</TabsTrigger>
+            <TabsTrigger value="assessments">Assessments</TabsTrigger>
           </TabsList>
           <TabsContent value="upload">
             <UploadTab />
@@ -83,6 +86,9 @@ export function RecordsPage() {
           </TabsContent>
           <TabsContent value="factors">
             <FactorsTab />
+          </TabsContent>
+          <TabsContent value="assessments">
+            <AssessmentsTab />
           </TabsContent>
         </Tabs>
       </div>
@@ -260,37 +266,166 @@ function ValidationTab() {
   );
 }
 
+function AssessmentsTab() {
+  const { t } = useI18n();
+  const { user } = useSession();
+  const queryClient = useQueryClient();
+  const [periodStart, setPeriodStart] = useState("");
+  const [periodEnd, setPeriodEnd] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const assessmentsQuery = useQuery({
+    queryKey: ["assessments"],
+    queryFn: carbonaApi.assessments.list,
+  });
+  const recordsQuery = useQuery({
+    queryKey: ["assessment-records", selectedId],
+    queryFn: () => carbonaApi.assessments.records(selectedId as string),
+    enabled: Boolean(selectedId),
+  });
+
+  const createMutation = useMutation({
+    mutationFn: () => carbonaApi.assessments.create(periodStart, periodEnd),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["assessments"] }),
+  });
+
+  const resultMutation = useMutation({
+    mutationFn: (id: string) => carbonaApi.assessments.results(id),
+  });
+
+  const approveMutation = useMutation({
+    mutationFn: (id: string) => carbonaApi.assessments.approveResults(id),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["assessments"] }),
+  });
+
+  const canApprove = user?.role === "COMPANY_ADMIN";
+  const selected = (assessmentsQuery.data ?? []).find((assessment) => assessment.id === selectedId);
+
+  return (
+    <section className={cn(CARD, "p-5")}>
+      <h3 className="text-[15px] font-semibold">Assessments</h3>
+      <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+        <Input type="date" value={periodStart} onChange={(event) => setPeriodStart(event.target.value)} aria-label="Period start" />
+        <Input type="date" value={periodEnd} onChange={(event) => setPeriodEnd(event.target.value)} aria-label="Period end" />
+        <Button disabled={!periodStart || !periodEnd || createMutation.isPending} onClick={() => createMutation.mutate()}>
+          {createMutation.isPending ? "Creating…" : "Create assessment"}
+        </Button>
+      </div>
+
+      {assessmentsQuery.isPending ? (
+        <div className="mt-4 space-y-2">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
+      ) : assessmentsQuery.isError ? (
+        <div className="mt-4"><QueryErrorBox message={t("common.error")} onRetry={() => void assessmentsQuery.refetch()} /></div>
+      ) : (assessmentsQuery.data ?? []).length === 0 ? (
+        <div className="mt-4"><EmptyState title="No assessments" /></div>
+      ) : (
+        <div className="mt-4 grid gap-4 lg:grid-cols-[0.8fr_1.2fr]">
+          <div className="divide-y divide-border rounded-lg border border-border">
+            {(assessmentsQuery.data ?? []).map((assessment) => (
+              <button
+                key={assessment.id}
+                type="button"
+                onClick={() => setSelectedId(assessment.id)}
+                className={cn("flex w-full items-center justify-between px-3 py-3 text-start text-sm", selectedId === assessment.id ? "bg-accent" : "hover:bg-muted")}
+              >
+                <span>{assessment.period_start} – {assessment.period_end}</span>
+                <span className="text-xs text-muted-foreground">{assessment.status}</span>
+              </button>
+            ))}
+          </div>
+          <div className="rounded-lg border border-border p-4">
+            {selected ? (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-medium">{selected.status}</p>
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="outline" disabled={resultMutation.isPending} onClick={() => resultMutation.mutate(selected.id)}>
+                      Calculate
+                    </Button>
+                    {canApprove && (
+                      <Button size="sm" disabled={approveMutation.isPending} onClick={() => approveMutation.mutate(selected.id)}>
+                        Approve results
+                      </Button>
+                    )}
+                  </div>
+                </div>
+                {resultMutation.data && (
+                  <p className="mt-3 text-sm">Total: <strong>{resultMutation.data.total_kgco2e} kgCO2e</strong></p>
+                )}
+                <div className="mt-3">
+                  {recordsQuery.isPending ? (
+                    <Skeleton className="h-24 w-full" />
+                  ) : recordsQuery.isError ? (
+                    <QueryErrorBox message={t("common.error")} onRetry={() => void recordsQuery.refetch()} />
+                  ) : (recordsQuery.data ?? []).length === 0 ? (
+                    <EmptyState title="No activity records" />
+                  ) : (
+                    <ul className="space-y-2">
+                      {(recordsQuery.data ?? []).map((record) => (
+                        <li key={record.id} className="flex items-center justify-between rounded-md bg-muted/50 px-3 py-2 text-xs">
+                          <span>{record.activity_type} · {record.quantity} {record.unit}</span>
+                          <span>{record.status}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </>
+            ) : (
+              <EmptyState title="Select an assessment" />
+            )}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function FactorsTab() {
   const { t } = useI18n();
+  const factorsQuery = useQuery({
+    queryKey: ["carbona-factors"],
+    queryFn: () => carbonaApi.factors.list({ limit: 100, offset: 0 }),
+  });
+  const factors = factorsQuery.data ?? [];
+
   return (
     <section className={cn(CARD, "p-5")}>
       <h3 className="text-[15px] font-semibold">{t("records.factors.title")}</h3>
       <p className="mt-0.5 text-xs text-muted-foreground">{t("records.factors.subtitle")}</p>
       <div className="mt-4 overflow-x-auto scroll-slim rounded-lg border border-border">
-        <table className="w-full text-sm">
-          <TableHeader className="bg-card">
-            <TableRow className="hover:bg-transparent">
-              <TableHead className="text-start">{t("records.factors.activity")}</TableHead>
-              <TableHead className="text-start">{t("records.factors.unit")}</TableHead>
-              <TableHead className="text-start">{t("records.factors.factor")}</TableHead>
-              <TableHead className="text-end">{t("records.factors.scope")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {FACTOR_SCOPES.map((scope, i) => (
-              <TableRow key={i}>
-                <TableCell className="font-medium">{t(`records.factors.rows.${i}.activity`)}</TableCell>
-                <TableCell className="text-muted-foreground">{t(`records.factors.rows.${i}.unit`)}</TableCell>
-                <TableCell className="tabular-nums">{t(`records.factors.rows.${i}.factor`)}</TableCell>
-                <TableCell className="text-end">
-                  <span className="inline-flex items-center rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-forest-700 dark:text-emerald-300">
-                    {t(`common.scopes.${scope}`)}
-                  </span>
-                </TableCell>
+        {factorsQuery.isPending ? (
+          <div className="space-y-2 p-2">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
+        ) : factorsQuery.isError ? (
+          <QueryErrorBox message={t("common.error")} onRetry={() => void factorsQuery.refetch()} />
+        ) : factors.length === 0 ? (
+          <EmptyState title={t("records.all.empty")} />
+        ) : (
+          <table className="w-full text-sm">
+            <TableHeader className="bg-card">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="text-start">{t("records.factors.activity")}</TableHead>
+                <TableHead className="text-start">{t("records.factors.unit")}</TableHead>
+                <TableHead className="text-start">{t("records.factors.factor")}</TableHead>
+                <TableHead className="text-end">{t("records.factors.scope")}</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </table>
+            </TableHeader>
+            <TableBody>
+              {factors.map((factor) => (
+                <TableRow key={factor.id}>
+                  <TableCell className="font-medium">{factor.activity_type} · {factor.fuel}</TableCell>
+                  <TableCell className="text-muted-foreground">{factor.unit}</TableCell>
+                  <TableCell className="tabular-nums">{factor.kgco2e_per_unit}</TableCell>
+                  <TableCell className="text-end">
+                    <span className="inline-flex items-center rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-forest-700 dark:text-emerald-300">
+                      {String(factor.applicable_scope ?? "—")}
+                    </span>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </table>
+        )}
       </div>
     </section>
   );

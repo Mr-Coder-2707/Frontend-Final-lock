@@ -55,13 +55,13 @@ export function KpiCard({
   const deltaUp = (delta?.value ?? 0) > 0;
   const deltaGood = deltaGoodWhenDown ? !deltaUp : deltaUp;
   return (
-    <div className={cn("rounded-xl border border-border bg-card p-5 shadow-[0_1px_2px_rgba(22,36,27,0.05)]", className)}>
+    <div className={cn("rounded-2xl border border-border/80 bg-card p-4 shadow-[0_4px_16px_-2px_rgba(15,61,46,0.04)] md:p-6", className)}>
       <div className="flex items-start gap-4">
         <IconCircle>{icon}</IconCircle>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-muted-foreground">{label}</p>
           <p className="mt-1 flex items-baseline gap-1.5">
-            <span className="display text-[26px] font-semibold leading-none tracking-tight text-foreground">
+            <span className="display text-[26px] font-bold leading-none tracking-tight text-foreground tabular-nums">
               {value}
             </span>
             {unit && <span className="text-xs font-medium text-muted-foreground">{unit}</span>}
@@ -120,7 +120,7 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
+        "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold",
         tones[status],
         className,
       )}

@@ -80,6 +80,7 @@ export function buildLocalContent(
 
 /** Shape rendered by the preview article (generated report or local preview). */
 export type PreviewReport = {
+  id?: string;
   title: string;
   type: ReportType;
   periodStart: string;

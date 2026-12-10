@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Geist, Geist_Mono, Cairo } from "next/font/google";
+import { Inter, Geist_Mono, Cairo } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { BootSplash } from "@/components/shared/boot-splash";
@@ -7,20 +7,15 @@ import { absoluteSiteUrl, SITE_URL } from "@/lib/site";
 
 const socialImage = absoluteSiteUrl("/earth-hero.png");
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
-});
-
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
-  subsets: ["latin"],
-  axes: ["opsz"],
 });
 
 const cairo = Cairo({
@@ -83,7 +78,7 @@ export default function RootLayout({
   return (
     <html lang="en" dir="ltr" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} ${cairo.variable} antialiased bg-background text-foreground`}
+        className={`${inter.variable} ${geistMono.variable} ${cairo.variable} antialiased bg-background text-foreground`}
       >
         {/* Branded splash painted with the initial HTML; React takes over seamlessly. */}
         <BootSplash />

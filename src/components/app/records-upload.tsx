@@ -1,12 +1,14 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
   Check,
   Cloud,
   Database,
+  Download,
+  Eye,
   FileText,
   HardDrive,
   Loader2,
@@ -26,9 +28,17 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { EmptyState, IconCircle, StatusBadge } from "@/components/shared/primitives";
 import { cn } from "@/lib/utils";
+import { useSession } from "@/store/session";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
-const MAX_FILE_BYTES = 10 * 1024 * 1024;
-const ACCEPTED_EXTENSIONS = ["csv", "json"] as const;
+const MAX_FILE_BYTES = 20 * 1024 * 1024;
+const ACCEPTED_EXTENSIONS = ["pdf", "doc", "docx", "csv", "json", "txt", "png", "jpg", "jpeg"] as const;
 /** Canonical column names the import API expects (case-insensitive match). */
 const COLUMN_ALIASES: Record<string, string> = {
   month: "month",
@@ -118,14 +128,24 @@ export function UploadTab() {
   const { t } = useI18n();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const previewMode = useSession((state) => state.previewMode);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [phase, setPhase] = useState<ImportPhase>("idle");
   const [activeStep, setActiveStep] = useState(0);
   const [lastFindings, setLastFindings] = useState<ImportFinding[] | null>(null);
+  const [localFiles, setLocalFiles] = useState<File[]>([]);
+  const [previewFile, setPreviewFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewText, setPreviewText] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!previewUrl) return;
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
 
   const importMutation = useMutation({
-    mutationFn: (payload: { filename: string; rows: Record<string, unknown>[] }) =>
-      recordsApi.import(payload.filename, payload.rows),
+    mutationFn: (payload: { filename: string; file: File }) =>
+      recordsApi.import(payload.file),
     onMutate: () => {
       setPhase("running");
       setActiveStep(1);
@@ -133,11 +153,11 @@ export function UploadTab() {
     onSuccess: (result, vars) => {
       setPhase("done");
       setActiveStep(STEP_COUNT);
-      if (result.rowsAdded > 0) {
-        toast({ title: t("records.upload.success", { rows: result.rowsAdded }), description: vars.filename });
+      if (result.extracted_records > 0) {
+        toast({ title: t("records.upload.success", { rows: result.extracted_records }), description: vars.filename });
       } else {
-        setLastFindings(result.findings);
-        toast({ variant: "destructive", title: t("records.upload.parseError") });
+        setLastFindings(null);
+        toast({ title: t("records.upload.success", { rows: 0 }), description: vars.filename });
       }
       void queryClient.invalidateQueries({ queryKey: ["records"] });
       void queryClient.invalidateQueries({ queryKey: ["uploads"] });
@@ -162,70 +182,94 @@ export function UploadTab() {
       return;
     }
 
-    let rows: Record<string, unknown>[] = [];
-    let parseFailed = false;
-    try {
-      if (ext === "csv") {
-        rows = parseCsv(await file.text());
-      } else if (ext === "json") {
-        const parsed: unknown = JSON.parse(await file.text());
-        if (Array.isArray(parsed)) {
-          rows = parsed
-            .filter((r): r is Record<string, unknown> => r !== null && typeof r === "object" && !Array.isArray(r))
-            .map(normalizeJsonRow);
-        } else {
-          parseFailed = true;
-        }
-      }
-    } catch {
-      parseFailed = true;
-    }
-
-    if (parseFailed) {
-      toast({ variant: "destructive", title: t("records.upload.parseError") });
+    if (previewMode) {
+      setLocalFiles((files) => [file, ...files.filter((item) => item.name !== file.name)]);
+      toast({
+        title: t("records.upload.previewAdded"),
+        description: t("records.upload.localPreviewNote"),
+      });
       return;
     }
 
     setLastFindings(null);
-    importMutation.mutate({ filename: file.name, rows });
+    importMutation.mutate({ filename: file.name, file });
   };
 
   const openPicker = () => fileInputRef.current?.click();
+  const openLocalPreview = (file: File) => {
+    setPreviewFile(file);
+    setPreviewUrl(URL.createObjectURL(file));
+    setPreviewText(null);
+    if (/\.(csv|json|txt)$/i.test(file.name)) {
+      void file.text().then(setPreviewText);
+    }
+  };
+  const closeLocalPreview = () => {
+    setPreviewFile(null);
+    setPreviewUrl(null);
+    setPreviewText(null);
+  };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
-      {/* Shared hidden input — used by the dropzone and the "Local device" tile. */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept=".csv,.json"
-        className="hidden"
-        aria-hidden="true"
-        tabIndex={-1}
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) void handleFile(file);
-          e.target.value = "";
-        }}
-      />
-
-      <div className="space-y-6">
-        <UploadDropzoneCard
-          phase={phase}
-          activeStep={activeStep}
-          findings={lastFindings}
-          onDismissFindings={() => setLastFindings(null)}
-          onFile={(file) => void handleFile(file)}
-          onBrowse={openPicker}
+    <>
+      <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".pdf,.doc,.docx,.csv,.json,.txt,.png,.jpg,.jpeg"
+          className="hidden"
+          aria-hidden="true"
+          tabIndex={-1}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) void handleFile(file);
+            e.target.value = "";
+          }}
         />
-        <UploadFromCard onPick={openPicker} />
+
+        <div className="space-y-6">
+          <UploadDropzoneCard
+            phase={phase}
+            activeStep={activeStep}
+            findings={lastFindings}
+            onDismissFindings={() => setLastFindings(null)}
+            onFile={(file) => void handleFile(file)}
+            onBrowse={openPicker}
+          />
+          <UploadFromCard onPick={openPicker} />
+        </div>
+
+        <div className="space-y-6">
+          <RecentUploadsCard localFiles={localFiles} onPreview={openLocalPreview} />
+          <ColumnsHintCard />
+        </div>
       </div>
 
-      <div className="space-y-6">
-        <RecentUploadsCard />
-        <ColumnsHintCard />
-      </div>
-    </div>
+      <Dialog
+        open={Boolean(previewFile)}
+        onOpenChange={(open) => {
+          if (!open) closeLocalPreview();
+        }}
+      >
+        <DialogContent className="max-w-4xl">
+          <DialogHeader>
+            <DialogTitle className="break-all">{previewFile?.name}</DialogTitle>
+            <DialogDescription>{t("records.upload.localPreviewNote")}</DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[70vh] min-h-40 overflow-auto rounded-lg border border-border bg-muted/30">
+            {previewFile?.type.startsWith("image/") && previewUrl ? (
+              <img src={previewUrl} alt={previewFile.name} className="mx-auto max-h-[65vh] max-w-full object-contain" />
+            ) : previewFile?.type === "application/pdf" && previewUrl ? (
+              <iframe title={previewFile.name} src={previewUrl} className="h-[65vh] w-full" />
+            ) : previewText !== null ? (
+              <pre className="whitespace-pre-wrap break-words p-4 text-xs leading-5">{previewText}</pre>
+            ) : (
+              <p className="p-6 text-sm text-muted-foreground">{t("records.upload.previewUnavailable")}</p>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
@@ -427,7 +471,13 @@ function UploadFromCard({ onPick }: { onPick: () => void }) {
   );
 }
 
-function RecentUploadsCard() {
+function RecentUploadsCard({
+  localFiles,
+  onPreview,
+}: {
+  localFiles: File[];
+  onPreview: (file: File) => void;
+}) {
   const { t, formatNumber, formatDate } = useI18n();
   const uploadsQuery = useQuery({ queryKey: ["uploads"], queryFn: () => recordsApi.uploads() });
   const [search, setSearch] = useState("");
@@ -444,6 +494,26 @@ function RecentUploadsCard() {
       return true;
     });
   }, [uploads, search, typeFilter, statusFilter]);
+  const filteredLocalFiles = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return localFiles.filter((file) => {
+      const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+      if (typeFilter !== "all" && ext !== typeFilter) return false;
+      if (statusFilter === "failed") return false;
+      return !q || file.name.toLowerCase().includes(q);
+    });
+  }, [localFiles, search, typeFilter, statusFilter]);
+
+  const downloadLocalFile = (file: File) => {
+    const url = URL.createObjectURL(file);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = file.name;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
 
   return (
     <section className="rounded-xl border border-border bg-card p-5 shadow-[0_1px_2px_rgba(22,36,27,0.05)]">
@@ -496,6 +566,25 @@ function RecentUploadsCard() {
       </div>
 
       <div className="mt-3">
+        {filteredLocalFiles.length > 0 && (
+          <div className="mb-3 rounded-lg border border-border bg-muted/30 p-3">
+            <p className="mb-2 text-xs font-medium text-muted-foreground">{t("records.upload.localPreviewNote")}</p>
+            <ul className="space-y-2">
+              {filteredLocalFiles.map((file) => (
+                <li key={`${file.name}-${file.lastModified}`} className="flex items-center gap-2">
+                  <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate text-sm" title={file.name}>{file.name}</span>
+                  <Button variant="ghost" size="icon" aria-label={`${t("records.upload.previewFile")}: ${file.name}`} onClick={() => onPreview(file)}>
+                    <Eye className="size-4" aria-hidden="true" />
+                  </Button>
+                  <Button variant="ghost" size="icon" aria-label={`${t("records.upload.downloadFile")}: ${file.name}`} onClick={() => downloadLocalFile(file)}>
+                    <Download className="size-4" aria-hidden="true" />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {uploadsQuery.isPending ? (
           <div className="space-y-2">
             {Array.from({ length: 3 }).map((_, i) => (

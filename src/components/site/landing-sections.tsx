@@ -6,23 +6,16 @@ import {
   BookOpen,
   Check,
   Database,
-  Facebook,
   Factory,
   FileCheck2,
   FlaskConical,
   Gauge,
-  Instagram,
   Leaf,
   Lightbulb,
-  Linkedin,
   Mail,
-  MessageCircle,
-  Music2,
   Package,
   Phone,
   Scale,
-  Twitter,
-  Youtube,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -282,7 +275,7 @@ export function PricingSection() {
                     <Button
                       variant={featured ? "default" : "outline"}
                       className={cn("w-full rounded-full", !featured && "bg-card")}
-                      onClick={enterprise ? scrollToContact : () => navigate("/register/type")}
+                      onClick={enterprise ? scrollToContact : () => navigate("/pricing")}
                     >
                       {t(`landing.pricing.plans.${index}.cta`)}
                     </Button>
@@ -299,8 +292,6 @@ export function PricingSection() {
 
 /* ----------------------------------------------------------------- contact */
 
-const SOCIAL_ICONS = [Facebook, Instagram, Linkedin, Twitter, Youtube, MessageCircle, Music2] as const;
-
 export function ContactSection() {
   const { t } = useI18n();
 
@@ -312,7 +303,7 @@ export function ContactSection() {
           title={t("landing.contact.title")}
           lede={t("landing.contact.subtitle")}
         />
-        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:max-w-2xl">
           <Reveal className="h-full">
             <a
               href={`mailto:${CONTACT_EMAIL}`}
@@ -341,24 +332,6 @@ export function ContactSection() {
               </span>
             </a>
           </Reveal>
-          {SOCIAL_ICONS.map((Icon, index) => (
-            <Reveal key={index} delay={(index + 2) * 60} className="h-full">
-              <div
-                aria-disabled="true"
-                className="flex h-full items-start gap-4 rounded-xl border border-border bg-card p-5 transition hover:border-forest-700/40"
-              >
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-forest-700">
-                  <Icon className="size-5" aria-hidden="true" />
-                </span>
-                <span className="flex min-w-0 flex-col">
-                  <span className="font-semibold">{t(`landing.contact.socials.${index}`)}</span>
-                  <span className="mt-1 text-sm text-muted-foreground">
-                    {t("landing.contact.linkComingSoon")}
-                  </span>
-                </span>
-              </div>
-            </Reveal>
-          ))}
         </div>
       </div>
     </section>

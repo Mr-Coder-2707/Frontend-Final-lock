@@ -36,6 +36,8 @@ import { navigate } from "@/lib/router";
 import { useToast } from "@/hooks/use-toast";
 import { analyticsApi, type DashboardPeriod } from "@/lib/api/analytics";
 import type { Insight } from "@/lib/api/types";
+import { useSession } from "@/store/session";
+import { carbonaApi } from "@/lib/api/carbona";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -219,10 +221,17 @@ function DashboardSkeleton() {
 export function DashboardPage() {
   const { t, formatNumber, formatCompact, formatDate } = useI18n();
   const { toast } = useToast();
+  const previewMode = useSession((state) => state.previewMode);
 
   const [period, setPeriod] = React.useState<DashboardPeriod>("all");
   const [granularity, setGranularity] = React.useState<"monthly" | "quarterly">("monthly");
   const [showAllActivity, setShowAllActivity] = React.useState(false);
+
+  const healthQuery = useQuery({
+    queryKey: ["carbona-health"],
+    queryFn: carbonaApi.health,
+    staleTime: 15_000,
+  });
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["dashboard", period, granularity],
@@ -311,6 +320,28 @@ export function DashboardPage() {
       />
 
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-6 lg:gap-6 lg:px-8">
+        {previewMode ? (
+          <div className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground" role="note">
+            {t("dashboard.previewBackend")}
+          </div>
+        ) : (
+          <div className={cn(
+            "flex items-center justify-between rounded-lg border px-4 py-3 text-sm",
+            healthQuery.isError ? "border-destructive/40 bg-destructive/5 text-destructive" :
+            healthQuery.data?.status === "degraded" ? "border-amber-500/40 bg-amber-500/5 text-amber-700" :
+            "border-emerald-500/30 bg-emerald-500/5 text-emerald-700",
+          )}>
+            <span>
+              {healthQuery.isPending ? "Checking Carbona backend…" :
+                healthQuery.isError ? "Carbona backend unavailable" :
+                healthQuery.data?.status === "degraded" ? "Carbona backend degraded" :
+                "Carbona backend healthy"}
+            </span>
+            <Button variant="outline" size="sm" onClick={() => void healthQuery.refetch()}>
+              {t("common.retry")}
+            </Button>
+          </div>
+        )}
         {/* ------------------------------------------------ KPI cards */}
         <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <KpiCard
@@ -612,7 +643,7 @@ export function DashboardPage() {
               ) : undefined
             }
           >
-            <div className="max-h-72 overflow-y-auto scroll-slim">
+            <div className="max-h-72 overflow-auto scroll-slim">
               <Table>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
@@ -686,7 +717,9 @@ export function DashboardPage() {
           </Panel>
         </div>
 
-        <p className="pt-2 text-center text-xs text-muted-foreground">{t("common.demoDataNote")}</p>
+        <p className="pt-2 text-center text-xs text-muted-foreground">
+          {t(previewMode ? "common.presentationDataNote" : "common.demoDataNote")}
+        </p>
       </div>
     </div>
   );

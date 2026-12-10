@@ -12,6 +12,8 @@ export type Company = {
   location: string;
   size: string;
   taxRegistration: string;
+  employeeCount: number;
+  facilityNumbers: string[];
   createdAt: string;
 };
 
@@ -239,9 +241,22 @@ export type Conversation = {
 };
 
 // ---------------------------------------------------------------- requests
-export type LoginRequest = { email: string; password: string; remember: boolean };
+export type LoginRequest = {
+  email: string;
+  password: string;
+  remember: boolean;
+  role?: "admin" | "employee";
+};
 export type RegisterCompanyRequest = {
-  company: { name: string; industry: string; taxRegistration: string; location: string; size: string };
+  company: {
+    name: string;
+    industry: string;
+    taxRegistration: string;
+    location: string;
+    size: string;
+    employeeCount: number;
+    facilityNumbers: string[];
+  };
   admin: { name: string; email: string; password: string };
 };
 export type RegisterEmployeeRequest = {
@@ -260,4 +275,114 @@ export type ReportConfigRequest = {
   includeCharts: boolean;
   includeRecommendations: boolean;
   includeInsights: boolean;
+};
+
+// ---------------------------------------------------------------- Carbona backend
+export type HealthResponse = {
+  status: "ok" | "degraded";
+  app: unknown;
+  retrieval: unknown;
+};
+
+export type EmissionsFactor = {
+  id: string;
+  approved: boolean;
+  activity_type: string;
+  activity_subcategory?: string | null;
+  fuel: string;
+  unit: string;
+  kgco2e_per_unit: number;
+  geography: string;
+  geography_region?: string | null;
+  source: string;
+  source_url?: string | null;
+  verification_status?: string;
+  is_provisional?: boolean;
+  [key: string]: unknown;
+};
+
+export type FactorCoverage = {
+  by_verification_status: Record<string, number>;
+  by_provisional: Record<string, number>;
+  known_gaps: string[];
+};
+
+export type Membership = {
+  user_id: string;
+  company_id: string;
+  role: "admin" | "employee";
+};
+
+export type Assessment = {
+  id: string;
+  company_id?: string;
+  period_start: string;
+  period_end: string;
+  status: "collecting" | "reviewed" | "results_approved" | "approved";
+  created_at?: string;
+};
+
+export type ActivityRecord = {
+  id: string;
+  assessment_id: string;
+  quantity: number;
+  activity_type: string;
+  unit: string;
+  fuel: string;
+  period: string;
+  status: "pending" | "accepted" | "duplicate" | "excluded";
+  notes?: string | null;
+};
+
+export type CalculationDetail = {
+  record_id: string;
+  activity_type: string;
+  fuel: string;
+  unit: string;
+  quantity: number;
+  kgco2e: number;
+  factor_id?: string;
+};
+
+export type AssessmentResults = {
+  assessment_id: string;
+  total_kgco2e: number;
+  details: CalculationDetail[];
+  exclusions: Array<Record<string, unknown>>;
+};
+
+export type AssessmentRecommendations = {
+  recommendations: Array<Record<string, unknown>>;
+  estimated_savings: number | null;
+};
+
+export type CompanyDocument = {
+  id: string;
+  filename: string;
+  kind: "company" | "regulatory";
+  created_at: string;
+};
+
+export type ChatSource = {
+  title?: string;
+  source?: string;
+  source_url?: string;
+  page?: number | null;
+  snippet?: string;
+  [key: string]: unknown;
+};
+
+export type ChatResponse = {
+  conversation_id: string;
+  answer: string;
+  provider: string;
+  sources: ChatSource[];
+};
+
+export type AgentResponse = {
+  answer: string;
+  provider: string;
+  steps: Array<Record<string, unknown>>;
+  sources: ChatSource[];
+  assessment?: AssessmentResults;
 };

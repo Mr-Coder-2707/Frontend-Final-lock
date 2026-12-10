@@ -18,6 +18,8 @@ export type SessionUser = {
     location: string;
     size: string;
     taxRegistration: string;
+    employeeCount: number;
+    facilityNumbers: string[];
     createdAt: string;
   };
 };
@@ -59,6 +61,8 @@ export async function getSessionUser(): Promise<SessionUser | null> {
       location: user.company.location,
       size: user.company.size,
       taxRegistration: user.company.taxRegistration,
+      employeeCount: user.company.employeeCount,
+      facilityNumbers: JSON.parse(user.company.facilityNumbers) as string[],
       createdAt: user.company.createdAt.toISOString(),
     },
   };

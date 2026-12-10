@@ -1,6 +1,48 @@
+import { getShowcaseResponse, isShowcaseMode } from "../showcase.ts";
+
+const DEV_AUTH_KEY = "carbona:dev-auth";
+
+export type DevAuthContext = {
+  userId: string;
+  companyId: string;
+  role: "admin" | "employee";
+};
+
+export function encodeDevAuth(context: DevAuthContext): string {
+  return `dev:${context.userId}:${context.companyId}:${context.role}`;
+}
+
+export function parseDevAuth(token: string | null): DevAuthContext | null {
+  if (!token) return null;
+  const parts = token.split(":");
+  if (parts.length !== 4 || parts[0] !== "dev") return null;
+  const [, userId, companyId, role] = parts;
+  if (!userId || !companyId || (role !== "admin" && role !== "employee")) return null;
+  return { userId, companyId, role };
+}
+
+export function getDevAuth(): DevAuthContext | null {
+  if (typeof window === "undefined" || !window.sessionStorage) return null;
+  try {
+    return parseDevAuth(window.sessionStorage.getItem(DEV_AUTH_KEY));
+  } catch {
+    return null;
+  }
+}
+
+export function setDevAuth(context: DevAuthContext): void {
+  if (typeof window === "undefined" || !window.sessionStorage) return;
+  window.sessionStorage.setItem(DEV_AUTH_KEY, encodeDevAuth(context));
+}
+
+export function clearDevAuth(): void {
+  if (typeof window === "undefined" || !window.sessionStorage) return;
+  window.sessionStorage.removeItem(DEV_AUTH_KEY);
+}
+
 /** Browser-safe API transport. An unset service URL deliberately means disconnected. */
 export function normalizeApiBaseUrl(value: string | undefined): string | null {
-  const normalized = value?.trim().replace(/\/+$/, "");
+  const normalized = value?.trim().replace(/\/+$/, "").replace(/\/api$/, "");
   return normalized || null;
 }
 
@@ -27,6 +69,8 @@ export function isServiceUnavailable(error: unknown): boolean {
 type Options = {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
+  formData?: FormData;
+  responseType?: "json" | "blob";
   signal?: AbortSignal;
   timeoutMs?: number;
 };
@@ -48,13 +92,23 @@ export async function requestAt<T>(
   options: Options = {},
   disconnectedCode = "SERVICE_NOT_CONFIGURED",
 ): Promise<T> {
-  const { method = "GET", body, signal, timeoutMs = DEFAULT_TIMEOUT_MS } = options;
+  const { method = "GET", body, formData, responseType = "json", signal, timeoutMs = DEFAULT_TIMEOUT_MS } = options;
+  if (isShowcaseMode()) {
+    if (method !== "GET") {
+      throw new ApiError(503, "SHOWCASE_READ_ONLY", "This action requires a connected backend.");
+    }
+    const response = getShowcaseResponse(path);
+    if (response === null) {
+      throw new ApiError(503, "SHOWCASE_ROUTE_UNAVAILABLE", "This preview section requires a connected service.");
+    }
+    return response as T;
+  }
   if (!baseUrl) {
     throw new ApiError(0, disconnectedCode, "The requested service is not configured.");
   }
 
   let serializedBody: string | undefined;
-  if (body !== undefined) {
+  if (body !== undefined && formData === undefined) {
     try {
       serializedBody = JSON.stringify(body);
     } catch {
@@ -78,11 +132,18 @@ export async function requestAt<T>(
   try {
     let res: Response;
     try {
+      const headers = new Headers();
+      if (serializedBody !== undefined) headers.set("Content-Type", "application/json");
+      const auth = getDevAuth();
+      if (auth) {
+        headers.set("Authorization", `Bearer ${encodeDevAuth(auth)}`);
+        headers.set("X-Company-ID", auth.companyId);
+      }
       res = await fetch(`${baseUrl}${path.startsWith("/") ? path : `/${path}`}`, {
         method,
         cache: method === "GET" ? "no-store" : undefined,
-        headers: serializedBody !== undefined ? { "Content-Type": "application/json" } : undefined,
-        body: serializedBody,
+        headers,
+        body: formData ?? serializedBody,
         credentials: "include",
         signal: controller.signal,
       });
@@ -93,6 +154,13 @@ export async function requestAt<T>(
     }
 
     if (res.status === 204) return undefined as T;
+
+    if (responseType === "blob") {
+      if (!res.ok) {
+        throw new ApiError(res.status, "REQUEST_FAILED", "The service returned an error.");
+      }
+      return await res.blob() as T;
+    }
 
     let data: unknown = null;
     try {
@@ -109,8 +177,11 @@ export async function requestAt<T>(
       const code =
         data && typeof data === "object" && "error" in data && typeof data.error === "string"
           ? data.error
+          : data && typeof data === "object" && "detail" in data && typeof data.detail === "string"
+            ? data.detail
           : "REQUEST_FAILED";
-      if (res.status === 401 && code === "UNAUTHORIZED" && typeof window !== "undefined") {
+      if (res.status === 401 && typeof window !== "undefined") {
+        clearDevAuth();
         window.dispatchEvent(new Event("carbona:session-expired"));
       }
       throw new ApiError(res.status, code, code === "REQUEST_FAILED" ? undefined : code, data);
@@ -131,3 +202,13 @@ export const post = <T>(path: string, body?: unknown, signal?: AbortSignal, time
 export const patch = <T>(path: string, body?: unknown, signal?: AbortSignal, timeoutMs?: number) =>
   request<T>(path, { method: "PATCH", body, signal, timeoutMs });
 export const del = <T>(path: string, signal?: AbortSignal) => request<T>(path, { method: "DELETE", signal });
+
+export const postForm = <T>(
+  path: string,
+  formData: FormData,
+  signal?: AbortSignal,
+  timeoutMs?: number,
+) => requestAt<T>(API_BASE_URL, path, { method: "POST", formData, signal, timeoutMs });
+
+export const getBlob = (path: string, signal?: AbortSignal, timeoutMs?: number) =>
+  requestAt<Blob>(API_BASE_URL, path, { method: "GET", responseType: "blob", signal, timeoutMs });

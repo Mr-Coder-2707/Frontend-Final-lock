@@ -52,6 +52,16 @@ export function SettingsPage() {
 
   const [tab, setTab] = useState("profile");
   const [name, setName] = useState(user?.name ?? "");
+  const [companyEditing, setCompanyEditing] = useState(false);
+  const [companyDraft, setCompanyDraft] = useState({
+    name: "",
+    industry: "",
+    location: "",
+    size: "",
+    taxRegistration: "",
+    employeeCount: "",
+    facilityNumbers: "",
+  });
   const [changeOpen, setChangeOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
@@ -99,6 +109,28 @@ export function SettingsPage() {
     onError: () => toast({ title: t("common.error"), variant: "destructive" }),
   });
 
+  const companyMut = useMutation({
+    mutationFn: () => {
+      if (!user) throw new Error("A signed-in user is required.");
+      return settingsApi.updateCompany({
+        name: companyDraft.name.trim(),
+        industry: companyDraft.industry.trim(),
+        location: companyDraft.location.trim(),
+        size: companyDraft.size.trim(),
+        taxRegistration: companyDraft.taxRegistration.trim(),
+        employeeCount: Number(companyDraft.employeeCount),
+        facilityNumbers: companyDraft.facilityNumbers.split(/[,\n]/).map((number) => number.trim()).filter(Boolean),
+      });
+    },
+    onSuccess: (company) => {
+      if (!user) return;
+      setUser({ ...user, company });
+      setCompanyEditing(false);
+      toast({ title: t("settings.company.saved") });
+    },
+    onError: () => toast({ title: t("common.error"), variant: "destructive" }),
+  });
+
   if (!user) return null;
 
   const prefs = user.preferences ?? {};
@@ -127,6 +159,8 @@ export function SettingsPage() {
     { label: t("settings.company.fields.location"), value: user.company.location },
     { label: t("settings.company.fields.size"), value: user.company.size },
     { label: t("settings.company.fields.taxRegistration"), value: user.company.taxRegistration || "—" },
+    { label: t("settings.company.fields.employeeCount"), value: String(user.company.employeeCount ?? 0) },
+    { label: t("settings.company.fields.facilityNumbers"), value: user.company.facilityNumbers?.join(", ") || "—" },
     { label: t("settings.company.fields.memberSince"), value: formatDate(user.company.createdAt) },
   ];
 
@@ -285,14 +319,77 @@ export function SettingsPage() {
                 <span className="text-xs text-muted-foreground">{t("settings.company.membership")}</span>
               </div>
 
-              <dl className="mt-5 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
-                {companyFields.map((f) => (
-                  <div key={f.label} className="min-w-0">
-                    <dt className="text-xs text-muted-foreground">{f.label}</dt>
-                    <dd className="mt-0.5 truncate font-medium">{f.value}</dd>
+              {user.role === "COMPANY_ADMIN" && (
+                <div className="mt-5 flex justify-end">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setCompanyDraft({
+                        name: user.company.name,
+                        industry: user.company.industry,
+                        location: user.company.location,
+                        size: user.company.size,
+                        taxRegistration: user.company.taxRegistration,
+                        employeeCount: String(user.company.employeeCount ?? 0),
+                        facilityNumbers: user.company.facilityNumbers?.join(", ") ?? "",
+                      });
+                      setCompanyEditing((editing) => !editing);
+                    }}
+                  >
+                    {companyEditing ? t("common.cancel") : t("settings.company.edit")}
+                  </Button>
+                </div>
+              )}
+              {companyEditing ? (
+                <form
+                  className="mt-5 grid gap-4 sm:grid-cols-2"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    companyMut.mutate();
+                  }}
+                >
+                  {([
+                    ["name", "company-name"],
+                    ["industry", "company-industry"],
+                    ["location", "company-location"],
+                    ["size", "company-size"],
+                    ["taxRegistration", "company-tax"],
+                    ["employeeCount", "company-employee-count"],
+                    ["facilityNumbers", "company-facilities"],
+                  ] as const).map(([field, id]) => (
+                    <div key={field} className="space-y-2">
+                      <Label htmlFor={id}>{t(`settings.company.fields.${field}`)}</Label>
+                      <Input
+                        id={id}
+                        type={field === "employeeCount" ? "number" : "text"}
+                        min={field === "employeeCount" ? 1 : undefined}
+                        placeholder={field === "facilityNumbers" ? t("settings.company.facilitiesPlaceholder") : undefined}
+                        value={companyDraft[field]}
+                        onChange={(event) => setCompanyDraft((draft) => ({ ...draft, [field]: event.target.value }))}
+                        required
+                      />
+                    </div>
+                  ))}
+                  <div className="flex justify-end gap-2 sm:col-span-2">
+                    <Button type="button" variant="outline" onClick={() => setCompanyEditing(false)}>
+                      {t("common.cancel")}
+                    </Button>
+                    <Button type="submit" disabled={companyMut.isPending}>
+                      {companyMut.isPending && <Loader2 className="animate-spin" aria-hidden="true" />}
+                      {t("common.saveChanges")}
+                    </Button>
                   </div>
-                ))}
-              </dl>
+                </form>
+              ) : (
+                <dl className="mt-5 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
+                  {companyFields.map((f) => (
+                    <div key={f.label} className="min-w-0">
+                      <dt className="text-xs text-muted-foreground">{f.label}</dt>
+                      <dd className="mt-0.5 truncate font-medium">{f.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
             </section>
           </TabsContent>
 

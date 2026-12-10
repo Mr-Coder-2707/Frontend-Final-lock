@@ -1,78 +1,69 @@
 # CARBONA
 
-CARBONA is a bilingual (English and Arabic) carbon accounting frontend for Egyptian businesses. It is built with the Next.js App Router, React, TypeScript, Tailwind CSS, and shadcn-style UI components.
+CARBONA is a bilingual (English and Arabic) carbon accounting application for Egyptian businesses. It uses the Next.js App Router, React, TypeScript, Tailwind CSS, and shadcn-style UI components.
 
 ## Project layout
 
-- `src/app/` contains the Next.js App Router entry point, global styles, metadata, sitemap, and robots route.
-- `src/components/` contains the landing page, authentication screens, workspace views, and shared UI.
-- `src/lib/api/` and `src/lib/ai/` contain clients for separately hosted backend and AI services.
-- `backend/api/` preserves API handler source and `prisma/` contains its database schema and migrations. These handlers are **not** part of the static frontend deployment.
-- `public/` contains website assets, including `llms.txt`.
+- `src/app/` contains the Next.js routes, metadata, styles, and request-time API handlers.
+- `src/components/` contains the public landing page, authentication screens, workspace views, and shared UI.
+- `src/lib/api/` and `src/lib/ai/` contain service clients and the browser showcase fixtures.
+- `prisma/` contains the local SQLite schema and migrations.
+- `backend/carbon-agent-backend/` contains a separate FastAPI service; it is not started by the root Next.js app.
 
-There is one frontend application in this repository. The public landing page is server-rendered at build time. The sign-in and workspace experience uses client-side hash routes such as `/#/dashboard`.
+The public landing page is server-rendered. The workspace uses client-side hash routes such as `/#/dashboard`.
 
 ## Requirements
 
 - Node.js 24 or newer
 - pnpm (the repository includes `pnpm-lock.yaml`)
-- Network access during the first install and production build; Next.js downloads the configured Google font files at build time
+- Network access for the first install and production build because Next.js downloads configured fonts at build time
 
-## Install and run locally
+## Run locally
 
 ```sh
 pnpm install --frozen-lockfile
-cp .env.example .env.local
+Copy-Item .env.example .env
 pnpm dev
 ```
 
-On Windows PowerShell, replace the copy command with `Copy-Item .env.example .env.local`. The development server is available at `http://localhost:3000`.
+In PowerShell, run `Copy-Item` as shown; on macOS/Linux use `cp .env.example .env`. Visitors can select **Explore Platform** on the landing page to enter the browser-only workspace without an account. Sample metrics are illustrative. Files added in preview remain in the current browser session and are not uploaded or processed.
 
-The public landing page can render with the service URL variables left blank. Authentication, workspace data, and AI features require compatible services; the frontend reports a disconnected or unavailable service instead of fabricating responses.
+`LOCAL_BACKEND_ENABLED=1` selects the Next.js server runtime required by the API route handlers. The included SQLite database is for development only.
 
 ## Environment variables
 
-Set these public build-time variables in `.env.local` for local development or in the hosting platform for each deployment:
+Public browser values are inlined at build time:
 
 | Variable | Purpose |
 | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | Optional canonical site origin, for example `https://example.com`. |
-| `NEXT_PUBLIC_API_BASE_URL` | Optional base URL for the backend API, including its path prefix (for example `https://api.example.com/api`). |
-| `NEXT_PUBLIC_AI_API_BASE_URL` | Optional base URL for the AI API. The client uses `/chat` and `/conversations` below this URL. |
+| `NEXT_PUBLIC_SITE_URL` | Canonical site origin; use `https://carbona.me` in Production. |
+| `NEXT_PUBLIC_API_BASE_URL` | Optional origin of a compatible operational-data API. Leave blank for the browser showcase. |
+| `NEXT_PUBLIC_AI_API_BASE_URL` | Optional origin of a compatible AI service. Leave blank until connected. |
 
-`NEXT_PUBLIC_*` values are included in browser bundles. Never put passwords, API keys, signing secrets, or database credentials in them. `.env.example` also lists server-only settings used if the preserved backend/AI source is deployed separately; those credentials must be configured only on that service.
+Local/server-only root variables are `DATABASE_URL`, `AUTH_SECRET`, and `GEMINI_API_KEY`, with optional `GEMINI_MODEL`, `GEMINI_TEMPERATURE`, and `GEMINI_MAX_OUTPUT_TOKENS`. The SQLite URL in `.env.example` is local-only; production account creation and login remain disabled until durable database and auth support are implemented. Do not expose server-only values through `NEXT_PUBLIC_*`.
 
-## Backend services
-
-The frontend is configured for static export (`out/`). Dynamic Next.js API routes, database access, and server-side AI calls are not included in this deployment. The handlers in `backend/api/` are retained source, not a standalone packaged service; a separately deployed compatible backend must expose the contracts expected by `src/lib/api/`. The AI service must expose the chat and conversation endpoints described in [DEPLOYMENT.md](DEPLOYMENT.md).
-
-The preserved backend source expects a database, a server-only `AUTH_SECRET` of at least 32 characters, and (for Gemini requests) a server-only `GEMINI_API_KEY`. Password recovery, live production telemetry, and cloud-drive imports need provider integrations that are not included here.
+The separate FastAPI application has its own placeholders in `backend/carbon-agent-backend/.env.example`. See [DEPLOYMENT.md](DEPLOYMENT.md) for variable scope, Vercel setup, and the current backend limitations.
 
 ## Commands
 
 ```sh
-pnpm dev                   # Start the development server
+pnpm dev                   # Start the Next.js app
 pnpm test                  # Run Node.js unit tests
+pnpm lint                  # Lint app source, tests, and Next config
 pnpm exec tsc --noEmit     # Type-check the project
-pnpm exec eslint src       # Lint application source
-pnpm build                 # Build the static export into out/
+pnpm build                 # Build for the Next.js server runtime
 ```
 
-The Prisma scripts in `package.json` apply to the preserved backend schema and require the separately configured database. They are not needed to build the static frontend.
+Run `pnpm build` with `LOCAL_BACKEND_ENABLED=1`. Prisma commands initialize or migrate the local SQLite database; do not run database reset commands against production data.
 
-## Production build and deployment
+## Deployment
 
-```sh
-pnpm install --frozen-lockfile
-pnpm build
-```
-
-The build emits a static site to `out/`, suitable for Vercel or another static host. Configure the output directory as `out` and provide the appropriate public site/API URLs at build time. Follow [DEPLOYMENT.md](DEPLOYMENT.md) for Vercel settings, CORS, service contracts, SEO, and deployment boundaries.
+This project is not a static export: the request-time handlers under `src/app/api/` require a Next.js server runtime. Vercel should use the Next.js framework preset and no custom output directory. Follow [DEPLOYMENT.md](DEPLOYMENT.md) for exact import, build, environment, custom-domain, and limitation instructions.
 
 ## SEO and localization
 
-Page metadata, canonical URL handling, Organization/WebSite structured data, sitemap, robots metadata, and `public/llms.txt` are included. The landing experience includes English and Arabic copy with RTL support in the client interface.
+The application includes page metadata, canonical URL handling, Open Graph/Twitter tags, Organization/WebSite structured data, sitemap, robots metadata, and `public/llms.txt`. English LTR and Arabic RTL are supported in the client interface.
 
-## Security and repository hygiene
+## Repository hygiene
 
-Keep `.env.local`, service credentials, local databases, generated output, and dependency directories out of Git. `.env.example` contains placeholders only. Before publishing, review the complete Git history as well as the current changes for credentials and private data; deleting a secret from the latest tree does not remove it from earlier commits.
+Keep `.env`, service credentials, local databases, generated output, and dependency directories out of Git. Example files use placeholders only. Review both the current changes and complete Git history for sensitive data before publishing; removing a secret from the latest tree does not remove it from earlier commits.

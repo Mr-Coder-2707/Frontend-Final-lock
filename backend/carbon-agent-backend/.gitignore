@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Django
+*.log
+db.sqlite3
+db.sqlite3-journal
+staticfiles/
+media/
+storage/
+
+# Environment and local tooling
+.env
+.env.*
+!.env.example
+.pytest_cache/
+pytest-tmp/
+.coverage
+htmlcov/
+.vscode/
+
+# Frontend build and local dependencies
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+/frontend/.clerk/
+frontend/dist/
+frontend/.vite/
+frontend/*.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
+
+# OS
+.DS_Store
+Thumbs.db

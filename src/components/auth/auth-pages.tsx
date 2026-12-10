@@ -69,6 +69,7 @@ function LoginPage() {
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [remember, setRemember] = React.useState(false);
+  const [role, setRole] = React.useState<"admin" | "employee">("employee");
   const [pending, setPending] = React.useState(false);
   const [fieldErrors, setFieldErrors] = React.useState<{ email?: string; password?: string }>({});
   const [formError, setFormError] = React.useState<string | null>(null);
@@ -79,14 +80,13 @@ function LoginPage() {
     setFormError(null);
     const next: typeof fieldErrors = {};
     if (!email.trim()) next.email = t("common.required");
-    else if (!isValidEmail(email)) next.email = t("common.invalidEmail");
     if (!password) next.password = t("common.required");
     setFieldErrors(next);
     if (Object.keys(next).length > 0) return;
 
     setPending(true);
     try {
-      const user = await authApi.login({ email: email.trim(), password, remember });
+      const user = await authApi.login({ email: email.trim(), password, remember, role });
       setUser(user);
       navigate("/dashboard");
     } catch (err) {
@@ -136,6 +136,20 @@ function LoginPage() {
           />
           <FieldError id="login-password-error" message={fieldErrors.password} />
         </div>
+        {process.env.NODE_ENV !== "production" && (
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="login-role">{t("auth.login.role")}</Label>
+            <Select value={role} onValueChange={(value) => setRole(value as "admin" | "employee")}>
+              <SelectTrigger id="login-role" className="h-11">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="employee">{t("auth.login.employeeRole")}</SelectItem>
+                <SelectItem value="admin">{t("auth.login.adminRole")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        )}
         <div className="flex items-center justify-between gap-4">
           <label
             htmlFor="login-remember"
@@ -226,7 +240,15 @@ function RegisterTypePage() {
 // ---------------------------------------------------------------------------
 // /register/company — 3-step wizard
 // ---------------------------------------------------------------------------
-type CompanyDraft = { name: string; industry: string; taxRegistration: string; location: string; size: string };
+type CompanyDraft = {
+  name: string;
+  industry: string;
+  taxRegistration: string;
+  location: string;
+  size: string;
+  employeeCount: string;
+  facilityNumbers: string;
+};
 type AdminDraft = { name: string; email: string; password: string; confirm: string };
 
 function Stepper({ current, labels }: { current: 1 | 2 | 3; labels: string[] }) {
@@ -280,6 +302,8 @@ function RegisterCompanyPage() {
     taxRegistration: "",
     location: "",
     size: "",
+    employeeCount: "",
+    facilityNumbers: "",
   });
   const [admin, setAdmin] = React.useState<AdminDraft>({ name: "", email: "", password: "", confirm: "" });
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({});
@@ -303,6 +327,15 @@ function RegisterCompanyPage() {
     if (!company.industry) next.industry = t("common.required");
     if (!company.location.trim()) next.location = t("common.required");
     if (!company.size) next.size = t("common.required");
+    if (!company.taxRegistration.trim()) next.taxRegistration = t("common.required");
+    if (!company.employeeCount || !Number.isInteger(Number(company.employeeCount)) || Number(company.employeeCount) < 1) {
+      next.employeeCount = t("common.required");
+    }
+    const facilityNumbers = company.facilityNumbers.split(/[,\n]/).map((number) => number.trim()).filter(Boolean);
+    if (facilityNumbers.length === 0) next.facilityNumbers = t("common.required");
+    else if (new Set(facilityNumbers).size !== facilityNumbers.length) {
+      next.facilityNumbers = t("auth.registerCompany.duplicateFacility");
+    }
     setFieldErrors(next);
     if (Object.keys(next).length === 0) setStep(2);
   }
@@ -330,6 +363,8 @@ function RegisterCompanyPage() {
           taxRegistration: company.taxRegistration.trim(),
           location: company.location.trim(),
           size: company.size,
+          employeeCount: Number(company.employeeCount),
+          facilityNumbers: company.facilityNumbers.split(/[,\n]/).map((number) => number.trim()).filter(Boolean),
         },
         admin: { name: admin.name.trim(), email: admin.email.trim(), password: admin.password },
       })
@@ -344,6 +379,9 @@ function RegisterCompanyPage() {
           setFieldErrors({ adminEmail: t("auth.registerCompany.emailTaken") });
         } else if (code === "COMPANY_TAKEN") {
           setFieldErrors({ name: t("auth.registerCompany.companyTaken") });
+          setStep(1);
+        } else if (code === "TAX_REGISTRATION_TAKEN") {
+          setFieldErrors({ taxRegistration: t("auth.registerCompany.taxRegistrationTaken") });
           setStep(1);
         } else if (code === "WEAK_PASSWORD") {
           setFieldErrors({ adminPassword: t("common.weakPassword") });
@@ -428,16 +466,16 @@ function RegisterCompanyPage() {
             <FieldError id="company-industry-error" message={fieldErrors.industry} />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="company-tax">
-              {t("auth.registerCompany.step1.taxRegistration")}
-              <span className="font-normal text-muted-foreground"> ({t("common.optional")})</span>
-            </Label>
+            <Label htmlFor="company-tax">{t("auth.registerCompany.step1.taxRegistration")}</Label>
             <Input
               id="company-tax"
               value={company.taxRegistration}
               onChange={(e) => setCompany((c) => ({ ...c, taxRegistration: e.target.value }))}
               className="h-11"
+              aria-invalid={Boolean(fieldErrors.taxRegistration) || undefined}
+              aria-describedby={fieldErrors.taxRegistration ? "company-tax-error" : undefined}
             />
+            <FieldError id="company-tax-error" message={fieldErrors.taxRegistration} />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="company-location">{t("auth.registerCompany.step1.location")}</Label>
@@ -474,6 +512,34 @@ function RegisterCompanyPage() {
               </SelectContent>
             </Select>
             <FieldError id="company-size-error" message={fieldErrors.size} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="company-employee-count">{t("auth.registerCompany.step1.employeeCount")}</Label>
+            <Input
+              id="company-employee-count"
+              type="number"
+              min="1"
+              max="1000000"
+              value={company.employeeCount}
+              onChange={(e) => setCompany((c) => ({ ...c, employeeCount: e.target.value }))}
+              className="h-11"
+              aria-invalid={Boolean(fieldErrors.employeeCount) || undefined}
+              aria-describedby={fieldErrors.employeeCount ? "company-employee-count-error" : undefined}
+            />
+            <FieldError id="company-employee-count-error" message={fieldErrors.employeeCount} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="company-facilities">{t("auth.registerCompany.step1.facilityNumbers")}</Label>
+            <Input
+              id="company-facilities"
+              value={company.facilityNumbers}
+              onChange={(e) => setCompany((c) => ({ ...c, facilityNumbers: e.target.value }))}
+              placeholder={t("auth.registerCompany.step1.facilityNumbersPlaceholder")}
+              className="h-11"
+              aria-invalid={Boolean(fieldErrors.facilityNumbers) || undefined}
+              aria-describedby={fieldErrors.facilityNumbers ? "company-facilities-error" : undefined}
+            />
+            <FieldError id="company-facilities-error" message={fieldErrors.facilityNumbers} />
           </div>
           {formError && <FormError message={formError} />}
           <Button type="submit" className="h-11 w-full">

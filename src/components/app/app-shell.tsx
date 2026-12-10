@@ -6,6 +6,7 @@ import {
   Bell,
   ChevronDown,
   Clock,
+  CreditCard,
   Database,
   Factory,
   FileBarChart2,
@@ -65,6 +66,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: "production", path: "/production", icon: Factory },
   { key: "reports", path: "/reports", icon: FileBarChart2 },
   { key: "ai", path: "/ai-assistant", icon: Sparkles },
+  { key: "subscription", path: "/subscription", icon: CreditCard },
   { key: "settings", path: "/settings", icon: Settings },
 ];
 
@@ -118,7 +120,7 @@ function NavList({
               "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors",
               isCollapsed && "justify-center px-0",
               active
-                ? "bg-forest-500 font-medium text-primary-foreground shadow-sm"
+                ? "bg-[#78a98a]/20 font-medium text-white shadow-sm"
                 : "text-primary-foreground/70 hover:bg-white/10 hover:text-primary-foreground",
             )}
           >
@@ -535,6 +537,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const route = useRoute();
   const isAiAssistant = route === "/ai-assistant";
   const user = useSession((s) => s.user);
+  const previewMode = useSession((s) => s.previewMode);
   const logout = useSession((s) => s.logout);
   const { resolvedTheme, setTheme } = useTheme();
 
@@ -647,7 +650,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* -------------------------------------------------- content column */}
       <div
         className={cn(
-          "flex min-h-0 flex-col transition-[padding] duration-200",
+          "flex min-h-0 min-w-0 flex-col transition-[padding] duration-200",
           isAiAssistant && "h-full",
           !isAiAssistant && "min-h-svh",
           !isAiAssistant && (collapsed ? "lg:ps-[76px]" : "lg:ps-[260px]"),
@@ -742,7 +745,47 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className={cn("flex-1", isAiAssistant && "flex min-h-0")}>{children}</main>
+        {previewMode && (
+          <div
+            role="status"
+            className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-center text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
+          >
+            {t("app.previewNotice")}
+          </div>
+        )}
+
+        <main className={cn("min-w-0 flex-1", isAiAssistant && "flex min-h-0", !isAiAssistant && "pb-20 lg:pb-0")}>{children}</main>
+
+        {!isAiAssistant && (
+          <nav
+            aria-label="Mobile primary"
+            className="fixed inset-x-0 bottom-0 z-40 grid h-16 grid-cols-5 border-t border-border bg-card/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+          >
+            {NAV_ITEMS.filter((item) => !item.adminOnly || canSeeAdmin(user?.role))
+              .filter((item) => item.key !== "admin" && item.key !== "settings")
+              .slice(0, 5)
+              .map((item) => {
+                const active = route === item.path;
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.key}
+                    href={item.path}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "flex min-w-0 flex-col items-center justify-center gap-1 text-[10px] font-medium",
+                      active ? "text-primary" : "text-muted-foreground",
+                    )}
+                  >
+                    <span className={cn("grid size-8 place-items-center rounded-full", active && "bg-accent")}>
+                      <Icon className="size-[18px]" aria-hidden="true" />
+                    </span>
+                    <span className="max-w-full truncate">{t(`app.nav.${item.key}`)}</span>
+                  </Link>
+                );
+              })}
+          </nav>
+        )}
       </div>
     </div>
   );

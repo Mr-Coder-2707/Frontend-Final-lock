@@ -1,0 +1,41 @@
+:root {
+  color-scheme: light;
+  font-family: Arial, sans-serif;
+  background: #f5f7f8;
+  color: #17211b;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+main {
+  max-width: 64rem;
+  margin: 5rem auto;
+  padding: 2rem;
+  background: white;
+  border: 1px solid #dce5df;
+  border-radius: 1rem;
+}
+.workspace { max-width: 72rem; }
+.page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.page-header h1 { margin-top: 0; }
+.tabs, .inline-form { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; margin: 1rem 0; }
+.form-grid { display: grid; gap: 1rem; max-width: 38rem; }
+.form-grid label, .inline-form label { display: grid; gap: 0.35rem; }
+input, textarea { width: 100%; padding: 0.6rem; border: 1px solid #b9c9bf; border-radius: 0.35rem; font: inherit; }
+input[readonly], textarea[readonly] { background: #f5f7f8; }
+.panel { margin-top: 1.5rem; padding: 1.25rem; border: 1px solid #dce5df; border-radius: 0.75rem; }
+.panel h2 { margin-top: 0; }
+.list-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 0; border-top: 1px solid #e6ece8; }
+.hint { color: #58665c; font-size: 0.9rem; }
+.status { overflow-wrap: anywhere; }
+.status code { font-weight: 700; }
+.report-content { max-height: 32rem; overflow: auto; padding: 1rem; background: #f5f7f8; border-radius: 0.5rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.upload-panel { display: flex; flex-direction: column; gap: 1rem; }
+.status { margin: 2rem 0 0; padding: 1rem; border-radius: 0.5rem; background: #eef5ef; }
+.error { background: #fff0f0; color: #9b1c1c; }
+.upload-dropzone { padding: 1rem; border: 2px dashed #9bb9a1; border-radius: 0.5rem; cursor: pointer; }
+.upload-dropzone:hover { background: #f4f8f5; }
+button { display: block; margin-top: 1rem; padding: 0.6rem 1rem; }
+.report { margin-top: 2rem; }
+.upload-row { display: grid; gap: 0.4rem; margin-top: 1rem; padding: 0.75rem; border: 1px solid #dce5df; border-radius: 0.5rem; }
+.upload-row progress { width: 100%; }

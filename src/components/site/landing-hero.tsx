@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
 import {
   ArrowRight,
   Calculator,
@@ -13,13 +12,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { navigate } from "@/lib/router";
+import { useSession } from "@/store/session";
 import { Reveal } from "./reveal";
 import { HeroBackdrop } from "./hero-backdrop";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-} from "@/components/ui/dialog";
 
 const CAPABILITY_ICONS = [Calculator, Sparkles, Landmark, FileText] as const;
 
@@ -28,7 +23,7 @@ const EarthGlobe = dynamic(() => import("./earth-globe"), { ssr: false });
 
 export function LandingHero() {
   const { t } = useI18n();
-  const [videoOpen, setVideoOpen] = useState(false);
+  const enterPreview = useSession((state) => state.enterPreview);
 
   return (
     <section id="top" className="relative overflow-hidden">
@@ -68,34 +63,21 @@ export function LandingHero() {
                     {t("landing.hero.getStarted")}
                     <ArrowRight className="rtl-flip" aria-hidden="true" />
                   </Button>
-                  <Dialog open={videoOpen} onOpenChange={setVideoOpen}>
-                    <Button
-                      variant="outline"
-                      onClick={() => setVideoOpen(true)}
-                      className="h-12 rounded-full bg-card px-6"
-                    >
-                      {t("landing.hero.watchDemo")}
-                    </Button>
-                    <DialogContent className="max-w-5xl border-0 bg-black p-2 sm:p-3">
-                      <DialogTitle className="sr-only">{t("landing.platform.title")}</DialogTitle>
-                      {videoOpen ? (
-                        <video
-                          className="aspect-video w-full rounded-md bg-black"
-                          controls
-                          autoPlay
-                          playsInline
-                          aria-label={t("landing.platform.videoAlt")}
-                        >
-                          <source src="/WhatsApp%20Video%202026-11-13%20at%204.23.12%20PM.mp4" type="video/mp4" />
-                        </video>
-                      ) : null}
-                    </DialogContent>
-                  </Dialog>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      enterPreview();
+                      navigate("/dashboard");
+                    }}
+                    className="h-12 rounded-full bg-card px-6"
+                  >
+                    {t("landing.hero.watchDemo")}
+                  </Button>
                 </div>
               </Reveal>
             </div>
 
-            {/* Earth — interactive 3D globe pinned on Egypt, floating above a soft shadow */}
+            {/* Earth — 3D globe with Egypt highlighted, floating above a soft shadow */}
             <Reveal delay={150} className="relative mx-auto w-full max-w-[260px] sm:max-w-[350px] lg:max-w-[420px]">
               <div
                 role="region"

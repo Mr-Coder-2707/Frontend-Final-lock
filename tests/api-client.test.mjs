@@ -4,8 +4,23 @@ import assert from "node:assert/strict";
 process.env.NEXT_PUBLIC_API_BASE_URL = "";
 process.env.NEXT_PUBLIC_AI_API_BASE_URL = "";
 
-const { API_BASE_URL, ApiError, apiUrl, request, requestAt } = await import("../src/lib/api/client.ts");
+const {
+  API_BASE_URL,
+  ApiError,
+  apiUrl,
+  request,
+  requestAt,
+  encodeDevAuth,
+  parseDevAuth,
+} = await import("../src/lib/api/client.ts");
 const { AI_API_BASE_URL, aiService } = await import("../src/lib/ai/client.ts");
+
+test("development auth encodes the documented bearer context", () => {
+ const encoded = encodeDevAuth({ userId: "alice", companyId: "company-a", role: "admin" });
+ assert.equal(encoded, "dev:alice:company-a:admin");
+ assert.deepEqual(parseDevAuth(encoded), { userId: "alice", companyId: "company-a", role: "admin" });
+ assert.equal(parseDevAuth("dev:alice:company-a"), null);
+});
 
 test("unset backend configuration does not fall back to a same-origin API", async (t) => {
   const originalFetch = globalThis.fetch;

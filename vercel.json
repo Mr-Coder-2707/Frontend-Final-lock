@@ -1,7 +1,6 @@
 {
-  "framework": null,
-  "buildCommand": "npm run build",
-  "outputDirectory": "out",
+  "framework": "nextjs",
+  "buildCommand": "pnpm build",
   "headers": [
     {
       "source": "/(.*)",

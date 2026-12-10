@@ -139,6 +139,7 @@ export function ReportsPage() {
     mutationFn: reportsApi.create,
     onSuccess: (report) => {
       setPreview({
+        id: report.id,
         title: report.title,
         type: report.type,
         periodStart: report.periodStart,
@@ -189,10 +190,27 @@ export function ReportsPage() {
     });
   }
 
+  async function downloadPdf(id: string) {
+    try {
+      const blob = await reportsApi.download(id);
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `carbona-report-${id}.pdf`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      toast({ title: t("common.error"), variant: "destructive" });
+    }
+  }
+
   async function openReport(id: string, thenPrint = false) {
     try {
       const report = await reportsApi.get(id);
       setPreview({
+        id: report.id,
         title: report.title,
         type: report.type,
         periodStart: report.periodStart,
@@ -436,7 +454,11 @@ export function ReportsPage() {
                       <span className="hidden text-xs text-muted-foreground md:block">
                         {t("reports.preview.printHint")}
                       </span>
-                      <Button variant="outline" size="sm" onClick={() => window.print()}>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => preview.id ? void downloadPdf(preview.id) : window.print()}
+                      >
                         <Printer aria-hidden="true" />
                         {t("reports.preview.download")}
                       </Button>

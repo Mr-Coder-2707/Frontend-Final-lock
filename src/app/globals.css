@@ -6,9 +6,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
-  --font-display: var(--font-fraunces);
+  --font-display: var(--font-inter);
   --font-arabic: var(--font-cairo);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -64,67 +64,76 @@
   warm paper cream, deep forest green, sage, green-tinted ink.
 */
 :root {
-  --radius: 0.625rem;
+  --radius: 1rem;
 
   /* Core surfaces */
-  --cream: #faf1de;
-  --cream-deep: #f4e9d0;
-  --background: #faf1de;
-  --foreground: #16241b;
+  --cream: #f9f5ec;
+  --cream-deep: #ebd9b7;
+  --background: #f9f5ec;
+  --foreground: #1f2937;
 
-  --card: #fffdf4;
-  --card-foreground: #16241b;
-  --popover: #fffdf4;
-  --popover-foreground: #16241b;
+  --card: #ffffff;
+  --card-foreground: #1f2937;
+  --popover: #ffffff;
+  --popover-foreground: #1f2937;
 
   /* Brand green */
-  --forest-950: #062313;
-  --forest-900: #093318;
-  --forest-800: #0b4e24;
-  --forest-700: #12612f;
-  --forest-600: #1c7a3e;
-  --forest-500: #2e9450;
-  --primary: var(--forest-800);
-  --primary-foreground: #f7f3e3;
+  --forest-950: #00261a;
+  --forest-900: #0f3d2e;
+  --forest-800: #0f3d2e;
+  --forest-700: #2e6b56;
+  --forest-600: #78a98a;
+  --forest-500: #78a98a;
+  --primary: #0f3d2e;
+  --primary-foreground: #ffffff;
 
   /* Sage / sand supports */
-  --secondary: #e9efda;
-  --secondary-foreground: #0b4e24;
-  --muted: #f1e7cf;
-  --muted-foreground: #5c6b5e;
-  --accent: #e4eed7;
-  --accent-foreground: #0b4e24;
+  --secondary: #eaf2ee;
+  --secondary-foreground: #2e6b56;
+  --muted: #f4efe3;
+  --muted-foreground: #4b5563;
+  --accent: #eaf2ee;
+  --accent-foreground: #0f3d2e;
 
-  --sand-100: #f7efdb;
-  --sand-200: #e9dfc4;
-  --sand-300: #d8cba9;
-  --gold: #e9a83f;
+  --sand-100: #f9f5ec;
+  --sand-200: #ebd9b7;
+  --sand-300: #e5dece;
+  --gold: #d4a857;
 
-  --destructive: #a03826;
-  --border: #e6dcc3;
-  --input: #e6dcc3;
-  --ring: var(--forest-700);
+  --destructive: #c95a3b;
+  --destructive-foreground: #ffffff;
+  --border: #e5dece;
+  --input: #d8d1c2;
+  --ring: #0f3d2e;
 
   /* Charts (emissions data) */
-  --chart-1: #0b4e24;
-  --chart-2: #2e9450;
-  --chart-3: #e9a83f;
-  --chart-4: #5c6b5e;
-  --chart-5: #a3b18a;
+  --chart-1: #0f3d2e;
+  --chart-2: #78a98a;
+  --chart-3: #d4a857;
+  --chart-4: #4b5563;
+  --chart-5: #aeedd2;
 
-  --sidebar: #fffdf4;
-  --sidebar-foreground: #16241b;
-  --sidebar-primary: var(--forest-800);
-  --sidebar-primary-foreground: #f7f3e3;
-  --sidebar-accent: #e9efda;
-  --sidebar-accent-foreground: #0b4e24;
-  --sidebar-border: #e6dcc3;
-  --sidebar-ring: var(--forest-700);
+  --sidebar: #00261a;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #78a98a;
+  --sidebar-primary-foreground: #00261a;
+  --sidebar-accent: #1a4a3b;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgba(255, 255, 255, 0.12);
+  --sidebar-ring: #78a98a;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
+  }
+
+  button:not(:disabled):not([aria-disabled="true"]),
+  [role="button"]:not([aria-disabled="true"]),
+  input[type="button"]:not(:disabled),
+  input[type="submit"]:not(:disabled),
+  input[type="reset"]:not(:disabled) {
+    cursor: pointer;
   }
 
   html {
@@ -133,6 +142,7 @@
 
   body {
     @apply bg-background text-foreground;
+    font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
     font-feature-settings: "ss01" on, "cv05" on;
   }
 
@@ -159,7 +169,7 @@
 @layer components {
   /* Page shell — consistent container used by every section */
   .shell {
-    @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+    @apply mx-auto w-full max-w-[1440px] px-4 sm:px-8 lg:px-12;
   }
 
   /* Editorial eyebrow — mono micro-label (namethatui-style) */
@@ -169,14 +179,14 @@
 
   /* Display serif for headlines — namethatui headword treatment */
   .display {
-    font-family: var(--font-fraunces), Georgia, serif;
+    font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
     font-optical-sizing: auto;
     letter-spacing: -0.02em;
   }
 
   /* Hairline card — the one card treatment used everywhere */
   .hairline-card {
-    @apply rounded-xl border border-border/80 bg-card;
+    @apply rounded-2xl border border-border/80 bg-card shadow-[0_4px_16px_-2px_rgba(15,61,46,0.04)];
   }
 
   /* Brand rail — the dark forest gradient shared by the desktop sidebar and
@@ -1014,12 +1024,50 @@ html[lang="ar"][data-skin="toon"] .font-display {
 /* Arabic body type — Cairo renders slightly larger; balance the scale */
 html[lang="ar"] body {
   font-family: var(--font-cairo), var(--font-geist-sans), sans-serif;
+  line-height: 1.75;
 }
 
 html[lang="ar"] .font-display,
 html[lang="ar"] .display {
   font-family: var(--font-cairo), Georgia, serif;
   letter-spacing: 0;
+}
+
+/* CARBONA primary-system overrides — keep reusable components consistent
+   with the Inter / Nile-pine / warm-ivory design direction. */
+.display,
+.font-display {
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+html[lang="ar"] .display,
+html[lang="ar"] .font-display {
+  font-family: var(--font-cairo), var(--font-inter), sans-serif;
+  letter-spacing: 0;
+  line-height: 1.25;
+}
+
+[data-slot="table-head"] {
+  height: 44px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  border-bottom-color: #ede7d8;
+}
+
+[data-slot="table-row"] {
+  border-bottom-color: #ede7d8;
+}
+
+[data-slot="dropdown-menu-content"],
+[data-slot="popover-content"],
+[data-slot="select-content"],
+[data-slot="tooltip-content"],
+[data-slot="toast"] {
+  border-radius: 12px;
+  box-shadow: 0 12px 32px -4px rgba(15, 61, 46, 0.10);
 }
 
 /* Print stylesheet — used by the report "Download PDF" action */

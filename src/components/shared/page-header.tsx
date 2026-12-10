@@ -42,7 +42,7 @@ export function PageHeader({
       )}
       <div className="relative flex flex-col gap-3 py-5 md:flex-row md:items-end md:justify-between md:gap-6 lg:px-8">
         <div className="min-w-0 px-4 lg:px-0">
-          <h1 className="display text-2xl font-semibold tracking-tight text-foreground md:text-[28px]">
+          <h1 className="display text-[32px] font-bold leading-[38px] tracking-[-0.01em] text-foreground md:text-[28px] md:leading-[36px]">
             {title}
           </h1>
           {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}

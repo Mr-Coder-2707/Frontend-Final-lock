@@ -21,7 +21,9 @@ model Company {
   industry        String
   location        String
   size            String
-  taxRegistration String   @default("")
+  taxRegistration String   @unique @default("")
+  employeeCount   Int      @default(0)
+  facilityNumbers String   @default("[]")
   createdAt       DateTime @default(now())
 
   users          User[]
@@ -32,6 +34,37 @@ model Company {
   notifications  Notification[]
   inviteCodes    InviteCode[]
   activityLogs   ActivityLog[]
+  subscription  Subscription?
+  subscriptionEvents SubscriptionEvent[]
+}
+
+model Subscription {
+  id            String   @id @default(cuid())
+  companyId     String   @unique
+  planId        String   @default("free")
+  status        String   @default("ACTIVE") // ACTIVE | CANCELED
+  interval      String   @default("monthly") // monthly | yearly
+  startDate     DateTime @default(now())
+  renewalDate   DateTime?
+  canceledAt    DateTime?
+  updatedAt     DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+}
+
+model SubscriptionEvent {
+  id         String   @id @default(cuid())
+  companyId  String
+  action     String   // ACTIVATED | CANCELED | DOWNGRADED
+  planId     String
+  status     String
+  interval   String
+  provider   String   @default("mock")
+  createdAt  DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, createdAt])
 }
 
 model User {
@@ -61,6 +94,10 @@ model InviteCode {
   usedById  String?
   usedAt    DateTime?
   createdAt DateTime @default(now())
+  expiresAt DateTime?
+  maxUses   Int      @default(1)
+  useCount  Int      @default(0)
+  revokedAt DateTime?
 
   company Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
 }

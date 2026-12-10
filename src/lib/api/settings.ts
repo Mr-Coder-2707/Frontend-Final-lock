@@ -1,5 +1,5 @@
 import { get, patch } from "./client";
-import type { SessionUser, UserPreferences } from "./types";
+import type { Company, SessionUser, UserPreferences } from "./types";
 
 export const settingsApi = {
   /**
@@ -10,4 +10,13 @@ export const settingsApi = {
     patch<SessionUser>("/settings/profile", body),
   updatePreferences: (body: Partial<UserPreferences>) => patch<SessionUser>("/settings/preferences", body),
   company: () => get<SessionUser["company"]>("/settings/company"),
+  updateCompany: (body: {
+    name: string;
+    industry: string;
+    location: string;
+    size: string;
+    taxRegistration: string;
+    employeeCount: number;
+    facilityNumbers: string[];
+  }) => patch<Company>("/settings/company", body),
 };

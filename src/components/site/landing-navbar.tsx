@@ -64,7 +64,7 @@ export function LandingNavbar() {
             <DropdownMenuTrigger asChild>
               <Button
                 variant="outline"
-                className="rounded-full"
+                className="hidden rounded-full lg:inline-flex"
                 aria-label={t("landing.nav.language")}
               >
                 <Globe className="size-4" aria-hidden="true" />

@@ -37,6 +37,7 @@ const TEMPERATE = [0x80, 0x8b, 0x3a];
 const FOREST = [0x35, 0x63, 0x3b];
 const TUNDRA = [0xc9, 0xb0, 0x75];
 const LAND_EDGE = [0xa5, 0x89, 0x4f];
+const EGYPT_HIGHLIGHT = [0x3f, 0x7d, 0x51];
 const ICE_LIGHT = [0xf9, 0xef, 0xd8];
 const ICE_BASE = [0xf2, 0xe4, 0xc6];
 const ICE_DARK = [0xe4, 0xd2, 0xa8];
@@ -46,6 +47,10 @@ const topo = JSON.parse(
   readFileSync("node_modules/world-atlas/countries-50m.json", "utf8"),
 );
 const countries = topojson.feature(topo, topo.objects.countries);
+const egypt = countries.features.find(
+  (country) => country.properties?.name === "Egypt",
+);
+if (!egypt) throw new Error("Egypt is missing from the Natural Earth dataset");
 
 // Plate carrée: lon -180..180 maps to x 0..W, lat 90..-90 maps to y 0..H.
 const projection = d3
@@ -83,6 +88,7 @@ const maskSvg = (d) =>
 console.log("rasterizing masks…");
 const landMask = await renderMask(maskSvg(allLand));
 const iceMask = await renderMask(maskSvg(icePaths.join(" ")));
+const egyptMask = await renderMask(maskSvg(path(egypt)));
 
 // Blurred land silhouette = shallow-water halo hugging every coastline.
 const glowHalf = 2048;
@@ -312,6 +318,8 @@ for (let y = 0; y < H; y++) {
       const gv = glowBuf[glowRow + (x >> 1)] / 255;
       col = mix(col, SHALLOW, smoothstep(0.1, 0.75, gv) * 0.45);
     }
+
+    if (egyptMask[i] > 110) col = mix(col, EGYPT_HIGHLIGHT, 0.75);
 
     const o = i * 3;
     out[o] = Math.max(0, Math.min(255, Math.round(col[0])));
