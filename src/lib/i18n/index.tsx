@@ -5,6 +5,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { en } from "./en";
 import { ar } from "./ar";
+import { switchLocaleRoute } from "@/lib/router";
 
 export type Lang = "en" | "ar";
 export type DateFormat = "MMM DD, YYYY" | "DD/MM/YYYY" | "MM/DD/YYYY" | "YYYY-MM-DD";
@@ -70,18 +71,37 @@ const I18nContext = createContext<I18nApi | null>(null);
 const AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 const EN_MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-export function I18nProvider({ children }: { children: React.ReactNode }) {
-  const lang = useI18nStore((s) => s.lang);
+export function I18nProvider({
+  children,
+  initialLocale,
+}: {
+  children: React.ReactNode;
+  initialLocale?: Lang;
+}) {
+  const storeLang = useI18nStore((s) => s.lang);
   const dateFormat = useI18nStore((s) => s.dateFormat);
-  const setLang = useI18nStore((s) => s.setLang);
+  const setStoreLang = useI18nStore((s) => s.setLang);
 
+  // When a route provides `initialLocale` (/en or /ar), it is the source of truth
+  // so server rendering and the initial client hydration pass match identically.
+  const lang: Lang = initialLocale ?? storeLang;
   const dir: "ltr" | "rtl" = lang === "ar" ? "rtl" : "ltr";
 
   useEffect(() => {
-    // Apply the persisted language after mount (skipHydration above) so the
-    // hydration pass renders exactly what the server rendered.
-    void useI18nStore.persist.rehydrate();
-  }, []);
+    // Rehydrate persisted preferences (such as dateFormat) after mount, then
+    // ensure the store's language matches the URL's locale when present.
+    void Promise.resolve(useI18nStore.persist.rehydrate()).then(() => {
+      if (initialLocale && useI18nStore.getState().lang !== initialLocale) {
+        setStoreLang(initialLocale);
+      }
+    });
+  }, [initialLocale, setStoreLang]);
+
+  useEffect(() => {
+    if (initialLocale && storeLang !== initialLocale) {
+      setStoreLang(initialLocale);
+    }
+  }, [initialLocale, storeLang, setStoreLang]);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -89,6 +109,14 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     // Keep the pre-paint splash localization class in sync with the live language.
     document.documentElement.classList.toggle("preload-ar", lang === "ar");
   }, [lang, dir]);
+
+  const setLang = useCallback(
+    (nextLang: Lang) => {
+      setStoreLang(nextLang);
+      switchLocaleRoute(nextLang);
+    },
+    [setStoreLang],
+  );
 
   const api = useMemo<I18nApi>(() => {
     const dict: Dictionary = lang === "ar" ? (ar as Dictionary) : en;

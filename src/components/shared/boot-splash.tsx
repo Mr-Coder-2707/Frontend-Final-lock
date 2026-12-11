@@ -17,12 +17,20 @@
 
 const BOOT_SCRIPT = `(function () {
   try {
+    var de = document.documentElement;
+    var path = window.location.pathname || "";
+    var isArPath = path === "/ar" || path.indexOf("/ar/") === 0;
+    var isEnPath = path === "/en" || path.indexOf("/en/") === 0;
     var stored = localStorage.getItem("carbona-i18n");
-    if (stored && stored.indexOf('"ar"') !== -1) {
-      var de = document.documentElement;
+    var isAr = isArPath ? true : isEnPath ? false : Boolean(stored && stored.indexOf('"ar"') !== -1);
+    if (isAr) {
       de.lang = "ar";
       de.dir = "rtl";
       de.classList.add("preload-ar");
+    } else {
+      de.lang = "en";
+      de.dir = "ltr";
+      de.classList.remove("preload-ar");
     }
   } catch (e) {}
 

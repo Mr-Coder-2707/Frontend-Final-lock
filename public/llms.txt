@@ -4,17 +4,20 @@
 
 ## Public website
 
+- Canonical landing pages: `/en` (English) and `/ar` (Arabic).
 - The home page describes CARBONA's carbon-accounting workflow, product capabilities, industry focus, pricing approach, and common carbon-accounting questions.
 - Product information covers activity-data collection, Scope 1, 2, and 3 emissions, analysis, recommendations, and reporting.
 - The site describes local compliance support for Egyptian businesses. It does not publish specific customer results, certifications, or testimonials.
 
 ## Explore
 
-- [Product](/#product)
-- [Solutions](/#solutions)
-- [Resources and FAQ](/#resources)
-- [Pricing](/#pricing)
-- [Contact](/#contact)
+- [English Home](/en)
+- [Arabic Home](/ar)
+- [Product](/en#product)
+- [Solutions](/en#solutions)
+- [Resources and FAQ](/en#resources)
+- [Pricing](/en#pricing)
+- [Contact](/en#contact)
 
 ## Service availability
 

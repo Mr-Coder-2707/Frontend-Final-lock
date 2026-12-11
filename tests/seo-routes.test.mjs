@@ -8,8 +8,25 @@ delete process.env.VERCEL_URL;
 const sitemap = (await import("../src/app/sitemap.ts")).default;
 const robots = (await import("../src/app/robots.ts")).default;
 
-test("sitemap contains only the existing public landing route", () => {
-  assert.deepEqual(sitemap(), [{ url: "https://carbona.example", priority: 1 }]);
+test("sitemap contains localized /en and /ar landing routes with hreflang alternates", () => {
+  const expectedLanguages = {
+    en: "https://carbona.example/en",
+    ar: "https://carbona.example/ar",
+    "x-default": "https://carbona.example/en",
+  };
+
+  assert.deepEqual(sitemap(), [
+    {
+      url: "https://carbona.example/en",
+      priority: 1,
+      alternates: { languages: expectedLanguages },
+    },
+    {
+      url: "https://carbona.example/ar",
+      priority: 1,
+      alternates: { languages: expectedLanguages },
+    },
+  ]);
 });
 
 test("robots retains public crawl access and points to the generated sitemap", () => {

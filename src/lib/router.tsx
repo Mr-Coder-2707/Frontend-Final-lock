@@ -1,28 +1,41 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import type { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { create } from "zustand";
-
-/**
- * Minimal hash-based SPA router.
- * All views live under the single `/` route required by the sandbox preview;
- * hash routing keeps deep links (#/dashboard), back/forward navigation and
- * guards working without extra server routes.
- */
+import {
+  DEFAULT_LOCALE,
+  extractLocaleFromPathname,
+  localizedPath,
+  stripLocalePrefix,
+  type SupportedLocale,
+} from "@/lib/i18n/locales";
 
 type RouterState = {
   path: string;
+  locale: SupportedLocale;
   setPath: (path: string) => void;
+  setLocale: (locale: SupportedLocale) => void;
 };
 
-function currentPath(): string {
-  const hash = window.location.hash;
-  return hash.startsWith("#/") ? hash.slice(1) : "/";
+let nextRouterRef: AppRouterInstance | null = null;
+
+function initialPath(): string {
+  if (typeof window === "undefined") return "/";
+  return stripLocalePrefix(window.location.pathname);
+}
+
+function initialLocale(): SupportedLocale {
+  if (typeof window === "undefined") return DEFAULT_LOCALE;
+  return extractLocaleFromPathname(window.location.pathname) ?? DEFAULT_LOCALE;
 }
 
 export const useRouterStore = create<RouterState>((set) => ({
-  path: typeof window === "undefined" ? "/" : currentPath(),
+  path: initialPath(),
+  locale: initialLocale(),
   setPath: (path) => set({ path }),
+  setLocale: (locale) => set({ locale }),
 }));
 
 export function sanitizeRedirectPath(
@@ -35,30 +48,90 @@ export function sanitizeRedirectPath(
   if (trimmed.includes("://") || trimmed.includes("\\") || /[\u0000-\u001f]/.test(trimmed)) {
     return fallback;
   }
-  return trimmed;
+  return stripLocalePrefix(trimmed);
 }
 
 export function navigate(path: string, replace = false) {
-  const target = `#${path.startsWith("/") ? path : `/${path}`}`;
-  if (replace) {
-    window.history.replaceState(null, "", target);
-    useRouterStore.getState().setPath(path.startsWith("/") ? path : `/${path}`);
-  } else {
-    window.location.hash = target;
+  const { locale } = useRouterStore.getState();
+  const targetLocale = extractLocaleFromPathname(path) ?? locale;
+  const target = localizedPath(targetLocale, path);
+  const logicalPath = stripLocalePrefix(target);
+
+  useRouterStore.getState().setLocale(targetLocale);
+  useRouterStore.getState().setPath(logicalPath);
+
+  if (nextRouterRef) {
+    if (replace) {
+      nextRouterRef.replace(target);
+    } else {
+      nextRouterRef.push(target);
+    }
+    return;
+  }
+
+  if (typeof window !== "undefined") {
+    if (replace) {
+      window.history.replaceState(null, "", target);
+    } else {
+      window.history.pushState(null, "", target);
+    }
   }
 }
 
-export function useRoute(): string {
-  const path = useRouterStore((s) => s.path);
+export function switchLocaleRoute(newLocale: SupportedLocale) {
+  const currentPathname =
+    typeof window !== "undefined" ? window.location.pathname : useRouterStore.getState().path;
+  const logicalPath = stripLocalePrefix(currentPathname);
+  const search = typeof window !== "undefined" ? window.location.search : "";
+  const target = `${localizedPath(newLocale, logicalPath)}${search}`;
+
+  useRouterStore.getState().setLocale(newLocale);
+  useRouterStore.getState().setPath(logicalPath);
+
+  if (nextRouterRef) {
+    nextRouterRef.push(target);
+    return;
+  }
+
+  if (typeof window !== "undefined") {
+    window.history.pushState(null, "", target);
+  }
+}
+
+/** Keeps the store and Next.js App Router synchronized across route and locale changes. */
+export function RouterSync({ initialLocale: serverLocale }: { initialLocale?: SupportedLocale }) {
+  const pathname = usePathname();
+  const router = useRouter();
+
   useEffect(() => {
-    const onChange = () => {
-      useRouterStore.getState().setPath(currentPath());
+    nextRouterRef = router;
+    return () => {
+      if (nextRouterRef === router) nextRouterRef = null;
     };
-    window.addEventListener("hashchange", onChange);
-    if (useRouterStore.getState().path !== currentPath()) onChange();
-    return () => window.removeEventListener("hashchange", onChange);
-  }, []);
-  return path;
+  }, [router]);
+
+  useEffect(() => {
+    if (!pathname) return;
+    const urlLocale = extractLocaleFromPathname(pathname) ?? serverLocale ?? DEFAULT_LOCALE;
+    const logicalPath = stripLocalePrefix(pathname);
+    const store = useRouterStore.getState();
+    if (store.locale !== urlLocale) store.setLocale(urlLocale);
+    if (store.path !== logicalPath) store.setPath(logicalPath);
+
+    // Upgrade legacy hash deep links (e.g. /en#/dashboard -> /en/dashboard).
+    if (typeof window !== "undefined" && window.location.hash.startsWith("#/")) {
+      const hashTarget = sanitizeRedirectPath(window.location.hash.slice(1), "/");
+      router.replace(localizedPath(urlLocale, hashTarget));
+    }
+  }, [pathname, serverLocale, router]);
+
+  return null;
+}
+
+export function useRoute(): string {
+  const pathname = usePathname();
+  const storePath = useRouterStore((s) => s.path);
+  return pathname ? stripLocalePrefix(pathname) : storePath;
 }
 
 /** Scroll to top on route change. */
@@ -71,6 +144,9 @@ export function useScrollTopOnNavigate(path: string) {
 type LinkProps = React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string };
 
 export function Link({ href, children, onClick, ...rest }: LinkProps) {
+  const locale = useRouterStore((s) => s.locale);
+  const localizedHref = localizedPath(extractLocaleFromPathname(href) ?? locale, href);
+
   const handle = useCallback(
     (e: React.MouseEvent<HTMLAnchorElement>) => {
       e.preventDefault();
@@ -80,7 +156,7 @@ export function Link({ href, children, onClick, ...rest }: LinkProps) {
     [href, onClick],
   );
   return (
-    <a href={`#${href}`} onClick={handle} {...rest}>
+    <a href={localizedHref} onClick={handle} {...rest}>
       {children}
     </a>
   );

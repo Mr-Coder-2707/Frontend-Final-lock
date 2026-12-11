@@ -5,6 +5,8 @@ import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/reac
 import { ThemeProvider } from "next-themes";
 import { useState } from "react";
 import { I18nProvider } from "@/lib/i18n";
+import type { SupportedLocale } from "@/lib/i18n/locales";
+import { RouterSync } from "@/lib/router";
 import { rehydrateSkinStore, useSkinStore } from "@/store/skin";
 import { useSession } from "@/store/session";
 
@@ -39,7 +41,13 @@ function SessionCacheReset() {
   return null;
 }
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function Providers({
+  children,
+  initialLocale,
+}: {
+  children: React.ReactNode;
+  initialLocale?: SupportedLocale;
+}) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -58,7 +66,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <SessionCacheReset />
       <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
         <SkinApplier />
-        <I18nProvider>{children}</I18nProvider>
+        <RouterSync initialLocale={initialLocale} />
+        <I18nProvider initialLocale={initialLocale}>{children}</I18nProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );

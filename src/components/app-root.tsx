@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { useRoute, navigate, sanitizeRedirectPath } from "@/lib/router";
 import { useSession } from "@/store/session";
 import { useI18n } from "@/lib/i18n";
+import { getRouteTitle, isPublicIndexableRoute } from "@/lib/seo";
 import { LandingPage } from "@/components/site/landing";
 import { NotFound } from "@/components/shared/not-found";
 import { SplashScreen } from "@/components/shared/splash-screen";
@@ -85,22 +86,6 @@ const CheckoutPage = dynamic(
 
 const AUTH_ROUTES = ["/login", "/register/type", "/register/company", "/register/employee", "/forgot-password"];
 
-const PRIVATE_ROUTE_TITLES: Record<string, string> = {
-  "/login": "Sign in",
-  "/register/type": "Create an account",
-  "/register/company": "Company registration",
-  "/register/employee": "Employee registration",
-  "/forgot-password": "Password recovery",
-  "/dashboard": "Dashboard",
-  "/admin/employees": "Employee administration",
-  "/records": "Emissions records",
-  "/production": "Production",
-  "/reports": "Reports",
-  "/ai-assistant": "AI assistant",
-  "/settings": "Settings",
-  "/subscription": "Subscription",
-};
-
 const APP_ROUTES: Record<string, () => React.ReactNode> = {
   "/dashboard": () => <DashboardPage />,
   "/admin/employees": () => <AdminPage />,
@@ -114,7 +99,7 @@ const APP_ROUTES: Record<string, () => React.ReactNode> = {
 
 export function AppRoot() {
   const route = useRoute();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const status = useSession((s) => s.status);
   const user = useSession((s) => s.user);
   const redirectAfterLogin = useSession((s) => s.redirectAfterLogin);
@@ -123,15 +108,8 @@ export function AppRoot() {
   const setRedirectAfterLogin = useSession((s) => s.setRedirectAfterLogin);
 
   useEffect(() => {
-    const isPublicRoute = route === "/" || route === "" || route === "/pricing";
-    const title =
-      route === "/pricing"
-        ? "Plans and pricing | CARBONA"
-        : route.startsWith("/checkout/")
-          ? "Checkout unavailable | CARBONA"
-          : isPublicRoute
-            ? "Carbon Footprint Management for Egyptian Industry | CARBONA"
-            : `${PRIVATE_ROUTE_TITLES[route] ?? "Page not found"} | CARBONA`;
+    const isPublicRoute = isPublicIndexableRoute(route);
+    const title = getRouteTitle(lang, route);
     const robotsContent = isPublicRoute ? "index, follow" : "noindex, nofollow";
     const syncMetadata = () => {
       if (document.title !== title) document.title = title;
@@ -154,7 +132,7 @@ export function AppRoot() {
     });
 
     return () => observer.disconnect();
-  }, [route]);
+  }, [route, lang]);
 
   useEffect(() => {
     const handleSessionExpired = () => setUser(null);
