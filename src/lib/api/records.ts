@@ -1,25 +1,20 @@
-import { apiUrl, get, postForm } from "./client";
-import type { MonthlyRecord, UploadFile, ValidationCheck } from "./types";
+import { apiUrl, get, post } from "./client";
+import type { MonthlyRecord, UploadFile, ValidationCheck, ValidationFinding } from "./types";
 
 export const recordsApi = {
-  list: () => get<MonthlyRecord[]>("/records"),
-  import: (file: File, assessmentId?: string) => {
-    const form = new FormData();
-    form.set("file", file);
-    form.set("kind", "company");
-    if (assessmentId) form.set("assessment_id", assessmentId);
-    return postForm<{ id: string; filename: string; extracted_records: number; status: "processed" }>(
-      "/api/files",
-      form,
+  list: () => get<MonthlyRecord[]>("/api/records"),
+  import: (filename: string, rows: Record<string, unknown>[]) =>
+    post<{ upload: UploadFile; rowsAdded: number; findings: ValidationFinding[] }>(
+      "/api/records/import",
+      { filename, rows },
       undefined,
       120_000,
-    );
-  },
-  uploads: () => get<UploadFile[]>("/records/uploads"),
-  validation: () => get<{ checks: ValidationCheck[]; findings: { upload: string; items: { row: number; field: string; message: string }[] }[] }>(
-    "/records/validation",
+    ),
+  uploads: () => get<UploadFile[]>("/api/records/uploads"),
+  validation: () => get<{ checks: ValidationCheck[]; findings: { upload: string; items: ValidationFinding[] }[] }>(
+    "/api/records/validation",
   ),
-  exportUrl: () => apiUrl("/records/export"),
+  exportUrl: () => apiUrl("/api/records/export"),
   templateContent: () => buildTemplateCsv(),
 };
 

@@ -25,6 +25,19 @@ export const useRouterStore = create<RouterState>((set) => ({
   setPath: (path) => set({ path }),
 }));
 
+export function sanitizeRedirectPath(
+  target: string | null | undefined,
+  fallback = "/dashboard",
+): string {
+  if (!target || typeof target !== "string") return fallback;
+  const trimmed = target.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//")) return fallback;
+  if (trimmed.includes("://") || trimmed.includes("\\") || /[\u0000-\u001f]/.test(trimmed)) {
+    return fallback;
+  }
+  return trimmed;
+}
+
 export function navigate(path: string, replace = false) {
   const target = `#${path.startsWith("/") ? path : `/${path}`}`;
   if (replace) {

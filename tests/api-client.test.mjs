@@ -22,24 +22,42 @@ test("development auth encodes the documented bearer context", () => {
  assert.equal(parseDevAuth("dev:alice:company-a"), null);
 });
 
-test("unset backend configuration does not fall back to a same-origin API", async (t) => {
+test("unset backend configuration defaults to same-origin requests", async (t) => {
   const originalFetch = globalThis.fetch;
-  let fetchCalled = false;
-  globalThis.fetch = async () => {
-    fetchCalled = true;
-    throw new Error("unexpected request");
+  let requestedUrl = null;
+  globalThis.fetch = async (url) => {
+    requestedUrl = String(url);
+    return Response.json([]);
   };
   t.after(() => {
     globalThis.fetch = originalFetch;
   });
 
-  assert.equal(API_BASE_URL, null);
-  assert.equal(apiUrl("/reports"), null);
-  await assert.rejects(request("/reports"), (error) => error.code === "BACKEND_NOT_CONFIGURED");
-  assert.equal(fetchCalled, false);
+  assert.equal(API_BASE_URL, "");
+  assert.equal(apiUrl("/api/reports"), "/api/reports");
+  const result = await request("/api/reports");
+  assert.equal(requestedUrl, "/api/reports");
+  assert.deepEqual(result, []);
 });
 
-test("AI requests fail as disconnected without contacting a service", async (t) => {
+test("AI requests default to same-origin Next.js AI routes when unset", async (t) => {
+  const originalFetch = globalThis.fetch;
+  let requestedUrl = null;
+  globalThis.fetch = async (url) => {
+    requestedUrl = String(url);
+    return Response.json({ conversationId: "c1", title: "Test", reply: "ok" });
+  };
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  assert.equal(AI_API_BASE_URL, "");
+  const result = await aiService.chat({ message: "Test" });
+  assert.equal(requestedUrl, "/api/ai/chat");
+  assert.equal(result.conversationId, "c1");
+});
+
+test("explicit null baseUrl rejects as disconnected without fetching", async (t) => {
   const originalFetch = globalThis.fetch;
   let fetchCalled = false;
   globalThis.fetch = async () => {
@@ -50,10 +68,9 @@ test("AI requests fail as disconnected without contacting a service", async (t) 
     globalThis.fetch = originalFetch;
   });
 
-  assert.equal(AI_API_BASE_URL, null);
   await assert.rejects(
-    aiService.chat({ message: "Test" }),
-    (error) => error.code === "AI_SERVICE_NOT_CONNECTED",
+    requestAt(null, "/api/reports", { method: "GET" }, "BACKEND_NOT_CONFIGURED"),
+    (error) => error.code === "BACKEND_NOT_CONFIGURED" && error.status === 0,
   );
   assert.equal(fetchCalled, false);
 });

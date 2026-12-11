@@ -144,8 +144,27 @@ export function UploadTab() {
   }, [previewUrl]);
 
   const importMutation = useMutation({
-    mutationFn: (payload: { filename: string; file: File }) =>
-      recordsApi.import(payload.file),
+    mutationFn: async (payload: { filename: string; file: File }) => {
+      const ext = payload.filename.split(".").pop()?.toLowerCase() ?? "";
+      const text = await payload.file.text();
+      let rows: Record<string, unknown>[] = [];
+      if (ext === "csv") {
+        rows = parseCsv(text);
+      } else if (ext === "json") {
+        const parsed = JSON.parse(text) as unknown;
+        const list = Array.isArray(parsed)
+          ? parsed
+          : parsed && typeof parsed === "object" && Array.isArray((parsed as { rows?: unknown }).rows)
+            ? (parsed as { rows: unknown[] }).rows
+            : [];
+        rows = list
+          .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
+          .map((item) => normalizeJsonRow(item));
+      } else {
+        throw new Error("INVALID_TYPE");
+      }
+      return recordsApi.import(payload.filename, rows);
+    },
     onMutate: () => {
       setPhase("running");
       setActiveStep(1);
@@ -153,20 +172,23 @@ export function UploadTab() {
     onSuccess: (result, vars) => {
       setPhase("done");
       setActiveStep(STEP_COUNT);
-      if (result.extracted_records > 0) {
-        toast({ title: t("records.upload.success", { rows: result.extracted_records }), description: vars.filename });
+      if (result.findings.length > 0) {
+        setLastFindings(result.findings);
       } else {
         setLastFindings(null);
-        toast({ title: t("records.upload.success", { rows: 0 }), description: vars.filename });
       }
+      toast({ title: t("records.upload.success", { rows: result.rowsAdded }), description: vars.filename });
       void queryClient.invalidateQueries({ queryKey: ["records"] });
       void queryClient.invalidateQueries({ queryKey: ["uploads"] });
       void queryClient.invalidateQueries({ queryKey: ["validation"] });
       void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
-    onError: () => {
+    onError: (err) => {
       setPhase("error");
-      toast({ variant: "destructive", title: t("common.error") });
+      const message = err instanceof Error && err.message === "INVALID_TYPE"
+        ? t("records.upload.invalidType")
+        : t("common.error");
+      toast({ variant: "destructive", title: message });
     },
   });
 

@@ -191,19 +191,7 @@ export function ReportsPage() {
   }
 
   async function downloadPdf(id: string) {
-    try {
-      const blob = await reportsApi.download(id);
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `carbona-report-${id}.pdf`;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      URL.revokeObjectURL(url);
-    } catch {
-      toast({ title: t("common.error"), variant: "destructive" });
-    }
+    await openReport(id, true);
   }
 
   async function openReport(id: string, thenPrint = false) {

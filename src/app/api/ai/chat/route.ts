@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { withSession } from "@/lib/auth/session";
+import { canUseAiAssistant, forbidden } from "@/lib/auth/rbac";
 import { GeminiServiceError, generateGeminiReply } from "@/lib/server/gemini";
 import { consumeRateLimit } from "@/lib/server/rate-limit";
 import { MAX_ATTACHMENT_COUNT, normalizeAttachmentMimeType } from "@/lib/ai/attachments";
@@ -19,6 +20,7 @@ const requestSchema = z.object({
 
 export async function POST(req: Request) {
   return withSession(async (user) => {
+    if (!canUseAiAssistant(user.role)) return forbidden();
     const payload = await req.json().catch(() => null);
     const parsed = requestSchema.safeParse(payload);
     if (!parsed.success) {

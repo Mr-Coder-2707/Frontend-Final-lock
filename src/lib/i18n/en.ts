@@ -247,6 +247,7 @@ export const en = {
       createAccount: "Create Account",
       invalidCredentials: "Invalid email or password",
       accountInactive: "This account is inactive. Contact your company admin.",
+      profileNotFound: "No CARBONA account profile is linked to this sign-in. Contact your company admin.",
       emailNotConfirmed: "Confirm your email address using the link we sent before signing in.",
       googleUnavailable: "Google sign-in requires backend OAuth configuration.",
     },

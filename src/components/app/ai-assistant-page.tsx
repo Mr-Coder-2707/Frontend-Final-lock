@@ -47,7 +47,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
-import { AI_API_BASE_URL, aiService } from "@/lib/ai/client";
+import { aiService } from "@/lib/ai/client";
 import { ApiError } from "@/lib/api/client";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -475,7 +475,7 @@ export function AiAssistantPage() {
         </p>
       ) : conversationsQ.isError ? (
         <p role="alert" className="px-2 py-4 text-xs text-primary-foreground/65">
-          {AI_API_BASE_URL ? t("common.serviceUnavailable") : t("ai.chat.errorDisconnected")}
+          {t("common.serviceUnavailable")}
         </p>
       ) : conversations.length === 0 ? (
         <p className="px-2 py-4 text-xs text-primary-foreground/65">{t("ai.history.empty")}</p>
@@ -646,7 +646,7 @@ export function AiAssistantPage() {
           <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto scroll-slim px-4 py-3 sm:px-8">
             {conversationsQ.isError && (
               <p role="alert" className="mx-auto mb-4 max-w-3xl rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-                {AI_API_BASE_URL ? t("common.serviceUnavailable") : t("ai.chat.errorDisconnected")}
+                {t("common.serviceUnavailable")}
               </p>
             )}
             {messages.length === 0 && !chatMut.isPending ? (

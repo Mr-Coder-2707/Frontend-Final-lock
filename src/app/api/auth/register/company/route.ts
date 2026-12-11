@@ -1,13 +1,15 @@
 import { createHash } from "node:crypto";
 import { db } from "@/lib/db";
-import { hashPassword, SESSION_MAX_AGE } from "@/lib/auth/crypto";
+import { SESSION_MAX_AGE } from "@/lib/auth/crypto";
 import { z } from "zod";
 import { consumeRateLimit } from "@/lib/server/rate-limit";
-import { mapSupabaseAuthError } from "@/lib/auth/supabase-errors";
 import { setSessionCookie } from "@/lib/auth/session-cookie";
+import { executeCompanyRegistration } from "@/lib/server/auth-registration";
 import {
   accountAuthConfigurationError,
+  adminAuthConfigurationError,
   createSupabaseAuthClient,
+  getMissingRegistrationEnvVars,
   removeSupabaseAuthUser,
 } from "@/lib/server/supabase-auth";
 import { serializeSessionUser } from "@/lib/auth/session";
@@ -34,131 +36,65 @@ export async function POST(req: Request) {
   if (!parsed.success) return Response.json({ error: "INVALID_REQUEST" }, { status: 400 });
   const { company: c, admin: a } = parsed.data;
   if (a.password.length < 12) return Response.json({ error: "WEAK_PASSWORD" }, { status: 400 });
-  if (process.env.NODE_ENV === "production") {
-    const configurationError = accountAuthConfigurationError();
-    if (configurationError) return Response.json({ error: configurationError }, { status: 503 });
-  }
 
   const email = a.email.toLowerCase();
-  const emailHash = createHash("sha256").update(email).digest("hex");
-  if (!(await consumeRateLimit(`auth-register-company:${emailHash}`, { limit: 5, windowMs: 60 * 60_000 }))) {
-    return Response.json({ error: "RATE_LIMITED" }, { status: 429 });
-  }
-  const existingUser = await db.user.findUnique({ where: { email } });
-  if (existingUser) return Response.json({ error: "EMAIL_TAKEN" }, { status: 409 });
-
-  const existingCompany = await db.company.findUnique({ where: { name: c.name.trim() } });
-  if (existingCompany) {
-    return Response.json({ error: "COMPANY_TAKEN" }, { status: 409 });
-  }
-  if (c.taxRegistration) {
-    const existingTax = await db.company.findUnique({ where: { taxRegistration: c.taxRegistration.trim().toUpperCase() } });
-    if (existingTax) return Response.json({ error: "TAX_REGISTRATION_TAKEN" }, { status: 409 });
-  }
-
-  if (process.env.NODE_ENV === "production") {
-    const supabase = createSupabaseAuthClient();
-    const { data: authData, error: authError } = await supabase.auth.signUp({
-      email,
-      password: a.password,
-      options: {
-        data: { full_name: a.name.trim() },
-        emailRedirectTo: process.env.NEXT_PUBLIC_SITE_URL?.trim(),
-      },
-    });
-    if (authError) {
-      const failure = mapSupabaseAuthError(authError);
-      return Response.json({ error: failure.code }, { status: failure.status });
-    }
-    if (!authData.user || authData.user.identities?.length === 0) {
-      return Response.json({ error: "EMAIL_TAKEN" }, { status: 409 });
-    }
-
-    let created: Awaited<ReturnType<typeof createCompanyAndAdmin>>;
-    try {
-      created = await createCompanyAndAdmin({
+  const result = await executeCompanyRegistration(email, {
+    getConfigError: () => {
+      const error = accountAuthConfigurationError() ?? adminAuthConfigurationError();
+      return error ? { error, missing: getMissingRegistrationEnvVars() } : null;
+    },
+    consumeRateLimit: (targetEmail) => {
+      const emailHash = createHash("sha256").update(targetEmail).digest("hex");
+      return consumeRateLimit(`auth-register-company:${emailHash}`, { limit: 5, windowMs: 60 * 60_000 });
+    },
+    checkExistingConflicts: async (targetEmail) => {
+      const existingUser = await db.user.findUnique({ where: { email: targetEmail } });
+      if (existingUser) return "EMAIL_TAKEN";
+      const existingCompany = await db.company.findUnique({ where: { name: c.name.trim() } });
+      if (existingCompany) return "COMPANY_TAKEN";
+      if (c.taxRegistration) {
+        const existingTax = await db.company.findUnique({
+          where: { taxRegistration: c.taxRegistration.trim().toUpperCase() },
+        });
+        if (existingTax) return "TAX_REGISTRATION_TAKEN";
+      }
+      return null;
+    },
+    signUpWithSupabase: async (targetEmail) => {
+      const { data, error } = await createSupabaseAuthClient().auth.signUp({
+        email: targetEmail,
+        password: a.password,
+        options: {
+          data: { full_name: a.name.trim() },
+          emailRedirectTo: process.env.NEXT_PUBLIC_SITE_URL?.trim(),
+        },
+      });
+      return { user: data.user, session: data.session, error };
+    },
+    createCompanyAndAdmin: (authUserId) =>
+      createCompanyAndAdmin({
         company: c,
         adminName: a.name.trim(),
         email,
-        authUserId: authData.user.id,
-      });
-    } catch (error) {
-      try {
-        await removeSupabaseAuthUser(authData.user.id);
-      } catch (cleanupError) {
-        console.error("[auth] failed to roll back Supabase signup:", cleanupError);
-      }
-      if (isUniqueConstraintError(error, "name")) {
-        return Response.json({ error: "COMPANY_TAKEN" }, { status: 409 });
-      }
-      if (isUniqueConstraintError(error, "email")) {
-        return Response.json({ error: "EMAIL_TAKEN" }, { status: 409 });
-      }
-      if (isUniqueConstraintError(error, "taxRegistration")) {
-        return Response.json({ error: "TAX_REGISTRATION_TAKEN" }, { status: 409 });
-      }
-      console.error("[auth] failed to create company profile:", error);
-      return Response.json({ error: "ACCOUNT_SETUP_FAILED" }, { status: 503 });
-    }
-
-    const sessionUser = serializeSessionUser({ ...created.user, company: created.company });
-    if (authData.session) await setSessionCookie(sessionUser, SESSION_MAX_AGE);
-    return Response.json({
-      user: authData.session ? sessionUser : null,
-      email,
-      emailConfirmationRequired: !authData.session,
-    }, { status: 201 });
-  }
-
-  const { company, user } = await db.$transaction(async (tx) => {
-    const company = await tx.company.create({
-      data: {
-        name: c.name.trim(),
-        industry: c.industry,
-        location: c.location,
-        size: c.size,
-        taxRegistration: c.taxRegistration?.trim().toUpperCase() || null,
-        employeeCount: c.employeeCount,
-        facilityNumbers: JSON.stringify([...new Set(c.facilityNumbers)]),
-      },
-    });
-    const user = await tx.user.create({
-      data: {
-        companyId: company.id,
-        name: a.name.trim(),
-        email,
-        passwordHash: hashPassword(a.password),
-        role: "COMPANY_ADMIN",
-        department: "Administration",
-        status: "ACTIVE",
-      },
-    });
-    return { company, user };
-  });
-
-  await setSessionCookie(user);
-
-  return Response.json({
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    role: user.role,
-    department: user.department,
-    status: user.status,
-    preferences: {},
-    companyId: user.companyId,
-    company: {
-      id: company.id,
-      name: company.name,
-      industry: company.industry,
-      location: company.location,
-      size: company.size,
-      taxRegistration: company.taxRegistration,
-      employeeCount: company.employeeCount,
-      facilityNumbers: JSON.parse(company.facilityNumbers) as string[],
-      createdAt: company.createdAt.toISOString(),
+        authUserId,
+      }),
+    classifyPersistenceError: (error) => {
+      if (isUniqueConstraintError(error, "name")) return "COMPANY_TAKEN";
+      if (isUniqueConstraintError(error, "email")) return "EMAIL_TAKEN";
+      if (isUniqueConstraintError(error, "taxRegistration")) return "TAX_REGISTRATION_TAKEN";
+      return null;
+    },
+    removeSupabaseAuthUser,
+    serializeSessionUser: (created) => serializeSessionUser({ ...created.user, company: created.company }),
+    setSessionCookie: async (sessionUser) => {
+      await setSessionCookie(
+        sessionUser as { id: string; companyId: string; role: string },
+        SESSION_MAX_AGE,
+      );
     },
   });
+
+  return Response.json(result.body, { status: result.status });
 }
 
 async function createCompanyAndAdmin({

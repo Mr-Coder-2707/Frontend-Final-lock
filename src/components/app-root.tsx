@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { AnimatePresence } from "framer-motion";
 import dynamic from "next/dynamic";
-import { useRoute, navigate } from "@/lib/router";
+import { useRoute, navigate, sanitizeRedirectPath } from "@/lib/router";
 import { useSession } from "@/store/session";
 import { useI18n } from "@/lib/i18n";
 import { LandingPage } from "@/components/site/landing";
@@ -116,8 +116,11 @@ export function AppRoot() {
   const route = useRoute();
   const { t } = useI18n();
   const status = useSession((s) => s.status);
+  const user = useSession((s) => s.user);
+  const redirectAfterLogin = useSession((s) => s.redirectAfterLogin);
   const load = useSession((s) => s.load);
   const setUser = useSession((s) => s.setUser);
+  const setRedirectAfterLogin = useSession((s) => s.setRedirectAfterLogin);
 
   useEffect(() => {
     const isPublicRoute = route === "/" || route === "" || route === "/pricing";
@@ -167,6 +170,9 @@ export function AppRoot() {
   const isAuthRoute = AUTH_ROUTES.includes(route);
   const isCheckoutRoute = route.startsWith("/checkout/");
   const isAppRoute = route in APP_ROUTES || isCheckoutRoute;
+  const canAccessAdmin = user?.role === "COMPANY_ADMIN" || user?.role === "MANAGER";
+  const isForbiddenAdminRoute =
+    status === "authenticated" && route === "/admin/employees" && !canAccessAdmin;
 
   // Hand the boot splash over to React as soon as the app root is live.
   useEffect(() => {
@@ -174,16 +180,28 @@ export function AppRoot() {
   }, []);
 
   useEffect(() => {
-    if (status === "authenticated" && isAuthRoute) navigate("/dashboard", true);
-  }, [status, isAuthRoute, route]);
+    if (status === "authenticated" && isAuthRoute) {
+      const target = sanitizeRedirectPath(redirectAfterLogin);
+      setRedirectAfterLogin(null);
+      navigate(target, true);
+    }
+  }, [status, isAuthRoute, route, redirectAfterLogin, setRedirectAfterLogin]);
 
   useEffect(() => {
-    if (status === "unauthenticated" && isAppRoute) navigate("/login", true);
-  }, [status, isAppRoute, route]);
+    if (isForbiddenAdminRoute) navigate("/dashboard", true);
+  }, [isForbiddenAdminRoute]);
+
+  useEffect(() => {
+    if (status === "unauthenticated" && isAppRoute) {
+      setRedirectAfterLogin(sanitizeRedirectPath(route));
+      navigate("/login", true);
+    }
+  }, [status, isAppRoute, route, setRedirectAfterLogin]);
 
   const showSplash =
     status === "loading" ||
     (isAuthRoute && status === "authenticated") ||
+    isForbiddenAdminRoute ||
     ((isAppRoute || route === "/subscription") && status === "unauthenticated");
 
   return (

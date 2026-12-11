@@ -1,17 +1,23 @@
 import { cookies } from "next/headers";
-import { SESSION_COOKIE, SESSION_MAX_AGE, signToken } from "./crypto";
+import { SESSION_COOKIE, SESSION_MAX_AGE, sessionCookieOptions, signToken } from "./crypto";
+
+export { sessionCookieOptions };
 
 export async function setSessionCookie(
   user: { id: string; companyId: string; role: string },
   maxAge = SESSION_MAX_AGE,
+  options?: { absExp?: number; windowMaxAge?: number },
 ) {
-  const token = signToken({ sub: user.id, companyId: user.companyId, role: user.role }, maxAge);
-  const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
+  const token = signToken(
+    {
+      sub: user.id,
+      companyId: user.companyId,
+      role: user.role,
+      ...(options?.absExp !== undefined ? { absExp: options.absExp } : {}),
+      ...(options?.windowMaxAge !== undefined ? { maxAge: options.windowMaxAge } : {}),
+    },
     maxAge,
-    secure: process.env.NODE_ENV === "production",
-  });
+  );
+  const cookieStore = await cookies();
+  cookieStore.set(SESSION_COOKIE, token, sessionCookieOptions(maxAge));
 }

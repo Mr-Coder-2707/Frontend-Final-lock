@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { en } from "@/lib/i18n/en";
-import { navigate } from "@/lib/router";
+import { navigate, sanitizeRedirectPath } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import { authApi } from "@/lib/api/auth";
 import { ApiError, isServiceUnavailable } from "@/lib/api/client";
@@ -66,10 +66,11 @@ function FormError({ message }: { message: string }) {
 function LoginPage() {
   const { t } = useI18n();
   const setUser = useSession((s) => s.setUser);
+  const redirectAfterLogin = useSession((s) => s.redirectAfterLogin);
+  const setRedirectAfterLogin = useSession((s) => s.setRedirectAfterLogin);
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [remember, setRemember] = React.useState(false);
-  const [role, setRole] = React.useState<"admin" | "employee">("employee");
   const [pending, setPending] = React.useState(false);
   const [fieldErrors, setFieldErrors] = React.useState<{ email?: string; password?: string }>({});
   const [formError, setFormError] = React.useState<string | null>(null);
@@ -77,23 +78,29 @@ function LoginPage() {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (pending) return;
     setFormError(null);
     const next: typeof fieldErrors = {};
     if (!email.trim()) next.email = t("common.required");
+    else if (!isValidEmail(email)) next.email = t("common.invalidEmail");
     if (!password) next.password = t("common.required");
     setFieldErrors(next);
     if (Object.keys(next).length > 0) return;
 
     setPending(true);
     try {
-      const user = await authApi.login({ email: email.trim(), password, remember, role });
+      const user = await authApi.login({ email: email.trim(), password, remember });
+      const target = sanitizeRedirectPath(redirectAfterLogin);
+      setRedirectAfterLogin(null);
       setUser(user);
-      navigate("/dashboard");
+      navigate(target);
     } catch (err) {
       if (err instanceof ApiError && err.code === "INVALID_CREDENTIALS") {
         setFormError(t("auth.login.invalidCredentials"));
       } else if (err instanceof ApiError && err.code === "ACCOUNT_INACTIVE") {
         setFormError(t("auth.login.accountInactive"));
+      } else if (err instanceof ApiError && err.code === "ACCOUNT_PROFILE_NOT_FOUND") {
+        setFormError(t("auth.login.profileNotFound"));
       } else if (err instanceof ApiError && err.code === "EMAIL_NOT_CONFIRMED") {
         setFormError(t("auth.login.emailNotConfirmed"));
       } else if (err instanceof ApiError && err.code === "RATE_LIMITED") {
@@ -138,20 +145,6 @@ function LoginPage() {
           />
           <FieldError id="login-password-error" message={fieldErrors.password} />
         </div>
-        {process.env.NODE_ENV !== "production" && (
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="login-role">{t("auth.login.role")}</Label>
-            <Select value={role} onValueChange={(value) => setRole(value as "admin" | "employee")}>
-              <SelectTrigger id="login-role" className="h-11">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="employee">{t("auth.login.employeeRole")}</SelectItem>
-                <SelectItem value="admin">{t("auth.login.adminRole")}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        )}
         <div className="flex items-center justify-between gap-4">
           <label
             htmlFor="login-remember"
@@ -347,6 +340,7 @@ function RegisterCompanyPage() {
 
   function handleStep2Submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (pending) return;
     setFormError(null);
     const next: Record<string, string> = {};
     if (!admin.name.trim()) next.adminName = t("common.required");
@@ -665,6 +659,7 @@ function RegisterEmployeePage() {
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (pending) return;
     setFormError(null);
     const next: Record<string, string> = {};
     if (!code.trim()) next.code = t("common.required");

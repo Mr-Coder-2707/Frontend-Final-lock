@@ -1,6 +1,9 @@
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
-import { SESSION_COOKIE, verifyToken } from "./crypto";
+import { SESSION_COOKIE } from "./crypto";
+import { resolveSession } from "./resolve-session";
+import { setSessionCookie } from "./session-cookie";
+import { createWithSession } from "./with-session";
 import type { SessionUser } from "@/lib/api/types";
 
 type UserWithCompany = {
@@ -33,6 +36,16 @@ export function serializeSessionUser(user: UserWithCompany): SessionUser {
     preferences = {};
   }
 
+  let facilityNumbers: string[] = [];
+  try {
+    const parsed = JSON.parse(user.company.facilityNumbers || "[]");
+    if (Array.isArray(parsed)) {
+      facilityNumbers = parsed.filter((item): item is string => typeof item === "string");
+    }
+  } catch {
+    facilityNumbers = [];
+  }
+
   return {
     id: user.id,
     name: user.name,
@@ -50,7 +63,7 @@ export function serializeSessionUser(user: UserWithCompany): SessionUser {
       size: user.company.size,
       taxRegistration: user.company.taxRegistration,
       employeeCount: user.company.employeeCount,
-      facilityNumbers: JSON.parse(user.company.facilityNumbers) as string[],
+      facilityNumbers,
       createdAt: user.company.createdAt.toISOString(),
     },
   };
@@ -80,19 +93,23 @@ function sessionStatus(value: string): SessionUser["status"] {
 }
 
 /** Reads the session cookie and loads the full user + company context. */
-export async function getSessionUser(): Promise<SessionUser | null> {
-  const store = await cookies();
-  const token = store.get(SESSION_COOKIE)?.value;
-  if (!token) return null;
-  const payload = verifyToken(token);
-  if (!payload) return null;
-
-  const user = await db.user.findUnique({
-    where: { id: payload.sub },
-    include: { company: true },
-  });
-  if (!user || user.status === "INACTIVE") return null;
-  return serializeSessionUser(user);
+export async function getSessionUser(options?: { renew?: boolean }): Promise<SessionUser | null> {
+  return resolveSession(
+    {
+      getCookieToken: async () => {
+        const store = await cookies();
+        return store.get(SESSION_COOKIE)?.value;
+      },
+      findUserById: (id) =>
+        db.user.findUnique({
+          where: { id },
+          include: { company: true },
+        }),
+      serializeUser: serializeSessionUser,
+      setSessionCookie,
+    },
+    options,
+  );
 }
 
 export function unauthorized() {
@@ -100,15 +117,4 @@ export function unauthorized() {
 }
 
 /** Wraps an API handler with session authentication. */
-export async function withSession(
-  handler: (user: SessionUser) => Promise<Response>,
-): Promise<Response> {
-  const user = await getSessionUser();
-  if (!user) return unauthorized();
-  try {
-    return await handler(user);
-  } catch (error) {
-    console.error("[api] handler error:", error);
-    return Response.json({ error: "INTERNAL_ERROR" }, { status: 500 });
-  }
-}
+export const withSession = createWithSession(getSessionUser);

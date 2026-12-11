@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { withSession } from "@/lib/auth/session";
+import { canMutateOperationalData, forbidden } from "@/lib/auth/rbac";
 import {
   computeKpis,
   computeTrend,
@@ -33,6 +34,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   return withSession(async (user) => {
+    if (!canMutateOperationalData(user.role)) return forbidden();
     const body = (await req.json().catch(() => null)) as {
       type?: string;
       periodStart?: string;

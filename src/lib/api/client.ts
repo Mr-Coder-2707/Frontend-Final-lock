@@ -40,10 +40,10 @@ export function clearDevAuth(): void {
   window.sessionStorage.removeItem(DEV_AUTH_KEY);
 }
 
-/** Browser-safe API transport. An unset service URL deliberately means disconnected. */
-export function normalizeApiBaseUrl(value: string | undefined): string | null {
+/** Browser-safe API transport. Defaults to same-origin `/api/*` when no external origin is configured. */
+export function normalizeApiBaseUrl(value: string | undefined): string {
   const normalized = value?.trim().replace(/\/+$/, "").replace(/\/api$/, "");
-  return normalized || null;
+  return normalized || "";
 }
 
 export const API_BASE_URL = normalizeApiBaseUrl(process.env.NEXT_PUBLIC_API_BASE_URL);
@@ -81,9 +81,9 @@ function isAbortError(error: unknown): boolean {
   return error instanceof Error && error.name === "AbortError";
 }
 
-export function apiUrl(path: string): string | null {
-  if (!API_BASE_URL) return null;
-  return `${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+export function apiUrl(path: string): string {
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  return API_BASE_URL ? `${API_BASE_URL}${normalizedPath}` : normalizedPath;
 }
 
 export async function requestAt<T>(
@@ -103,7 +103,7 @@ export async function requestAt<T>(
     }
     return response as T;
   }
-  if (!baseUrl) {
+  if (baseUrl === null) {
     throw new ApiError(0, disconnectedCode, "The requested service is not configured.");
   }
 
@@ -134,10 +134,12 @@ export async function requestAt<T>(
     try {
       const headers = new Headers();
       if (serializedBody !== undefined) headers.set("Content-Type", "application/json");
-      const auth = getDevAuth();
-      if (auth) {
-        headers.set("Authorization", `Bearer ${encodeDevAuth(auth)}`);
-        headers.set("X-Company-ID", auth.companyId);
+      if (process.env.NODE_ENV !== "production") {
+        const auth = getDevAuth();
+        if (auth) {
+          headers.set("Authorization", `Bearer ${encodeDevAuth(auth)}`);
+          headers.set("X-Company-ID", auth.companyId);
+        }
       }
       res = await fetch(`${baseUrl}${path.startsWith("/") ? path : `/${path}`}`, {
         method,

@@ -109,7 +109,11 @@ export function AdminPage() {
 
   const canManage = user?.role === "COMPANY_ADMIN" || user?.role === "MANAGER";
 
-  const employeesQ = useQuery({ queryKey: ["employees"], queryFn: employeesApi.list });
+  const employeesQ = useQuery({
+    queryKey: ["employees"],
+    queryFn: employeesApi.list,
+    enabled: canManage,
+  });
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["employees"] });
 
   const setStatusMut = useMutation({

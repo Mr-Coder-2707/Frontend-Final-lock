@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { withSession } from "@/lib/auth/session";
+import { canMutateOperationalData, forbidden } from "@/lib/auth/rbac";
 
 const REQUIRED = ["month", "fuel", "process", "electricity", "transport", "rawMaterials", "waste", "energy", "output"] as const;
 
@@ -31,6 +32,7 @@ function normalizeMonth(v: unknown): string | null {
 
 export async function POST(req: Request) {
   return withSession(async (user) => {
+    if (!canMutateOperationalData(user.role)) return forbidden();
     const body = (await req.json().catch(() => null)) as { filename?: string; rows?: Record<string, unknown>[] } | null;
     const filename = body?.filename || "upload.csv";
     const rawRows = Array.isArray(body?.rows) ? body!.rows! : [];

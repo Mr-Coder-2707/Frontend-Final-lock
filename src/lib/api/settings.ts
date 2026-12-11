@@ -7,9 +7,9 @@ export const settingsApi = {
    * one must be supplied. Pass `avatar: ""` to remove the current photo.
    */
   updateProfile: (body: { name?: string; avatar?: string }) =>
-    patch<SessionUser>("/settings/profile", body),
-  updatePreferences: (body: Partial<UserPreferences>) => patch<SessionUser>("/settings/preferences", body),
-  company: () => get<SessionUser["company"]>("/settings/company"),
+    patch<SessionUser>("/api/settings/profile", body),
+  updatePreferences: (body: Partial<UserPreferences>) => patch<SessionUser>("/api/settings/preferences", body),
+  company: () => get<SessionUser["company"]>("/api/settings/company"),
   updateCompany: (body: {
     name: string;
     industry: string;
@@ -18,5 +18,5 @@ export const settingsApi = {
     taxRegistration: string;
     employeeCount: number;
     facilityNumbers: string[];
-  }) => patch<Company>("/settings/company", body),
+  }) => patch<Company>("/api/settings/company", body),
 };

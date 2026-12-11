@@ -240,6 +240,7 @@ export const ar: Dictionary = {
       createAccount: "إنشاء حساب",
       invalidCredentials: "البريد الإلكتروني أو كلمة المرور غير صحيحة",
       accountInactive: "هذا الحساب غير نشط. تواصل مع مسؤول شركتك.",
+      profileNotFound: "لا يوجد ملف حساب كربونة مرتبط بتسجيل الدخول هذا. تواصل مع مسؤول شركتك.",
       emailNotConfirmed: "أكد بريدك الإلكتروني من الرابط المرسل إليك قبل تسجيل الدخول.",
       googleUnavailable: "تسجيل الدخول عبر Google يتطلب إعداد OAuth على الخادم الخلفي.",
     },

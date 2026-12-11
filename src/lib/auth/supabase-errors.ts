@@ -12,6 +12,8 @@ export function mapSupabaseAuthError(error: SupabaseAuthError): { status: number
       return { status: 400, code: "WEAK_PASSWORD" };
     case "email_not_confirmed":
       return { status: 403, code: "EMAIL_NOT_CONFIRMED" };
+    case "user_banned":
+      return { status: 403, code: "ACCOUNT_INACTIVE" };
     case "invalid_credentials":
       return { status: 401, code: "INVALID_CREDENTIALS" };
     case "over_request_rate_limit":

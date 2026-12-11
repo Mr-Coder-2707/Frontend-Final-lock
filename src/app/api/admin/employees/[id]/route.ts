@@ -1,5 +1,7 @@
 import { db } from "@/lib/db";
 import { withSession } from "@/lib/auth/session";
+import { removeSupabaseAuthUser } from "@/lib/server/supabase-auth";
+import { safelyRemoveEmployee } from "@/lib/server/employee-deletion";
 import { z } from "zod";
 import type { Role } from "@/lib/api/types";
 
@@ -45,14 +47,43 @@ export async function PATCH(req: Request, { params }: Params) {
   });
 }
 
+/**
+ * Permanently deactivates an employee account and removes their Supabase Auth
+ * identity while preserving the User row and all historical records
+ * (reports, uploads, conversations, and messages).
+ */
 export async function DELETE(_req: Request, { params }: Params) {
   return withSession(async (user) => {
-    if (user.role !== "COMPANY_ADMIN") {
-      return Response.json({ error: "FORBIDDEN" }, { status: 403 });
-    }
     const { id } = await params;
-    if (id === user.id) return Response.json({ error: "CANNOT_DELETE_SELF" }, { status: 400 });
-    await db.user.deleteMany({ where: { id, companyId: user.companyId } });
-    return Response.json({ ok: true });
+    const result = await safelyRemoveEmployee(user, id, {
+      findEmployee: (employeeId, companyId) =>
+        db.user.findFirst({
+          where: { id: employeeId, companyId },
+          select: { id: true, companyId: true, authUserId: true, status: true },
+        }),
+      isSupabaseAdminConfigured: () =>
+        Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() && process.env.SUPABASE_SECRET_KEY?.trim()),
+      removeSupabaseAuthUser,
+      deactivateLocally: async (employeeId, companyId) => {
+        const now = new Date();
+        await db.$transaction([
+          db.inviteCode.updateMany({
+            where: { companyId, usedById: employeeId, revokedAt: null },
+            data: { revokedAt: now },
+          }),
+          db.user.updateMany({
+            where: { id: employeeId, companyId },
+            data: { status: "INACTIVE", passwordHash: null },
+          }),
+        ]);
+      },
+      clearAuthUserId: async (employeeId, companyId) => {
+        await db.user.updateMany({
+          where: { id: employeeId, companyId },
+          data: { authUserId: null },
+        });
+      },
+    });
+    return Response.json(result.body, { status: result.status });
   });
 }
