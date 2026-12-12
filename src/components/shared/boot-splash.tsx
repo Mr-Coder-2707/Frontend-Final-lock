@@ -1,3 +1,5 @@
+import Script from "next/script";
+
 /**
  * CARBONA BootSplash — static, server-rendered loading surface.
  *
@@ -100,7 +102,11 @@ export function BootSplash() {
           إدارة البصمة الكربونية والذكاء البيئي للصناعة المصرية.
         </span>
       </p>
-      <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
+      <Script
+        id="carbona-boot-script"
+        strategy="beforeInteractive"
+        dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }}
+      />
     </div>
   );
 }

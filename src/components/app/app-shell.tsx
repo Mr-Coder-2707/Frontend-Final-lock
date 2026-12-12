@@ -748,7 +748,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {previewMode && (
           <div
             role="status"
-            className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-center text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
+            className={cn(
+              "border-b border-amber-300 bg-amber-50 px-4 py-2 text-center text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100",
+              isAiAssistant && (
+                aiSidebarVisible
+                  ? "absolute start-0 end-0 top-16 z-20 md:start-[clamp(260px,20vw,320px)]"
+                  : "absolute start-0 end-0 top-16 z-20"
+              ),
+            )}
           >
             {t("app.previewNotice")}
           </div>
