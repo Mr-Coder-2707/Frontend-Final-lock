@@ -9,7 +9,22 @@ import {
 import { absoluteSiteUrl, SITE_URL } from "./site.ts";
 
 export const SITE_NAME = "CARBONA";
-export const OG_IMAGE_PATH = "/earth-hero.png";
+export const SOCIAL_IMAGE_SIZE = { width: 1200, height: 630 } as const;
+
+const SOCIAL_IMAGES = {
+  home: {
+    en: "/images/social/carbona-home-en.jpg",
+    ar: "/images/social/carbona-home-ar.jpg",
+  },
+  gallery: {
+    en: "/images/social/carbona-gallery-en.jpg",
+    ar: "/images/social/carbona-gallery-ar.jpg",
+  },
+  pricing: {
+    en: "/images/social/carbona-pricing-en.jpg",
+    ar: "/images/social/carbona-pricing-ar.jpg",
+  },
+} satisfies Record<string, Record<SupportedLocale, string>>;
 
 const GALLERY_IMAGES = [
   {
@@ -153,7 +168,7 @@ export function isPublicIndexableRoute(route: string): boolean {
 
 export function buildLandingMetadata(locale: SupportedLocale): Metadata {
   const seo = LOCALE_SEO[locale];
-  const socialImage = absoluteSiteUrl(OG_IMAGE_PATH);
+  const socialImage = absoluteSiteUrl(SOCIAL_IMAGES.home[locale]);
   const canonicalUrl = absoluteSiteUrl(localizedPath(locale, "/")) ?? localizedPath(locale, "/");
   const enUrl = absoluteSiteUrl(localizedPath("en", "/")) ?? localizedPath("en", "/");
   const arUrl = absoluteSiteUrl(localizedPath("ar", "/")) ?? localizedPath("ar", "/");
@@ -182,13 +197,23 @@ export function buildLandingMetadata(locale: SupportedLocale): Metadata {
       locale: seo.ogLocale,
       alternateLocale: [seo.ogLocaleAlternate],
       url: canonicalUrl,
-      ...(socialImage ? { images: [{ url: socialImage, alt: seo.ogAlt }] } : {}),
+      ...(socialImage
+        ? {
+            images: [{
+              url: socialImage,
+              secureUrl: socialImage,
+              type: "image/jpeg",
+              ...SOCIAL_IMAGE_SIZE,
+              alt: seo.ogAlt,
+            }],
+          }
+        : {}),
     },
     twitter: {
       card: "summary_large_image",
       title: seo.title,
       description: seo.description,
-      ...(socialImage ? { images: [socialImage] } : {}),
+      ...(socialImage ? { images: [{ url: socialImage, alt: seo.ogAlt }] } : {}),
     },
   };
 }
@@ -202,7 +227,7 @@ export function buildGalleryMetadata(locale: SupportedLocale): Metadata {
   const canonicalUrl = absoluteSiteUrl(localizedPath(locale, "/gallery")) ?? localizedPath(locale, "/gallery");
   const enUrl = absoluteSiteUrl(localizedPath("en", "/gallery")) ?? localizedPath("en", "/gallery");
   const arUrl = absoluteSiteUrl(localizedPath("ar", "/gallery")) ?? localizedPath("ar", "/gallery");
-  const socialImage = absoluteSiteUrl(OG_IMAGE_PATH);
+  const socialImage = absoluteSiteUrl(SOCIAL_IMAGES.gallery[locale]);
 
   return {
     title,
@@ -220,18 +245,45 @@ export function buildGalleryMetadata(locale: SupportedLocale): Metadata {
       locale: LOCALE_SEO[locale].ogLocale,
       alternateLocale: [LOCALE_SEO[locale].ogLocaleAlternate],
       url: canonicalUrl,
-      ...(socialImage ? { images: [{ url: socialImage, alt: LOCALE_SEO[locale].ogAlt }] } : {}),
+      ...(socialImage
+        ? {
+            images: [{
+              url: socialImage,
+              secureUrl: socialImage,
+              type: "image/jpeg",
+              ...SOCIAL_IMAGE_SIZE,
+              alt: isArabic
+                ? "غلاف معرض كربونة: رسوم توضيحية للاستدامة الصناعية"
+                : "CARBONA gallery cover with industrial sustainability artwork",
+            }],
+          }
+        : {}),
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      ...(socialImage ? { images: [socialImage] } : {}),
+      ...(socialImage
+        ? {
+            images: [
+              {
+                url: socialImage,
+                alt: isArabic
+                  ? "غلاف معرض كربونة: رسوم توضيحية للاستدامة الصناعية"
+                  : "CARBONA gallery cover with industrial sustainability artwork",
+              },
+            ],
+          }
+        : {}),
     },
   };
 }
 
 export function buildSubpageMetadata(locale: SupportedLocale, slugPath: string): Metadata {
+  if (stripLocalePrefix(slugPath) === "/pricing") {
+    return buildPricingMetadata(locale);
+  }
+
   const title = getRouteTitle(locale, slugPath);
   const seo = LOCALE_SEO[locale];
   const isPublic = isPublicIndexableRoute(slugPath);
@@ -246,6 +298,57 @@ export function buildSubpageMetadata(locale: SupportedLocale, slugPath: string):
     robots: isPublic
       ? { index: true, follow: true, googleBot: { index: true, follow: true } }
       : { index: false, follow: false, googleBot: { index: false, follow: false } },
+  };
+}
+
+function buildPricingMetadata(locale: SupportedLocale): Metadata {
+  const isArabic = locale === "ar";
+  const title = isArabic ? "الأسعار والخطط | كربونة" : "Plans and pricing | CARBONA";
+  const description = isArabic
+    ? "تعرّف على خطط كربونة لإدارة البصمة الكربونية. الأسعار المعروضة توضيحية ضمن تجربة المنصة."
+    : "Explore CARBONA plans for carbon footprint management. Pricing shown is illustrative as part of the platform showcase.";
+  const canonicalUrl = absoluteSiteUrl(localizedPath(locale, "/pricing")) ?? localizedPath(locale, "/pricing");
+  const enUrl = absoluteSiteUrl(localizedPath("en", "/pricing")) ?? localizedPath("en", "/pricing");
+  const arUrl = absoluteSiteUrl(localizedPath("ar", "/pricing")) ?? localizedPath("ar", "/pricing");
+  const socialImage = absoluteSiteUrl(SOCIAL_IMAGES.pricing[locale]);
+  const imageAlt = isArabic
+    ? "غلاف خطط كربونة برسوم عن الاستدامة وإدارة الانبعاثات"
+    : "CARBONA promotional AI and sustainability artwork with an illustrative dashboard";
+
+  return {
+    title,
+    description,
+    alternates: {
+      canonical: canonicalUrl,
+      languages: { en: enUrl, ar: arUrl, "x-default": enUrl },
+    },
+    robots: { index: true, follow: true, googleBot: { index: true, follow: true } },
+    openGraph: {
+      title,
+      description,
+      siteName: SITE_NAME,
+      type: "website",
+      locale: LOCALE_SEO[locale].ogLocale,
+      alternateLocale: [LOCALE_SEO[locale].ogLocaleAlternate],
+      url: canonicalUrl,
+      ...(socialImage
+        ? {
+            images: [{
+              url: socialImage,
+              secureUrl: socialImage,
+              type: "image/jpeg",
+              ...SOCIAL_IMAGE_SIZE,
+              alt: imageAlt,
+            }],
+          }
+        : {}),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      ...(socialImage ? { images: [{ url: socialImage, alt: imageAlt }] } : {}),
+    },
   };
 }
 

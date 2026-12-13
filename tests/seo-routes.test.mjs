@@ -7,6 +7,36 @@ delete process.env.VERCEL_URL;
 
 const sitemap = (await import("../src/app/sitemap.ts")).default;
 const robots = (await import("../src/app/robots.ts")).default;
+const { buildGalleryMetadata, buildLandingMetadata, buildSubpageMetadata } = await import("../src/lib/seo.ts");
+
+test("public localized routes emit page-specific social metadata", () => {
+  const routes = [
+    ["en", "/", buildLandingMetadata("en"), "/images/social/carbona-home-en.jpg", "en_US"],
+    ["ar", "/", buildLandingMetadata("ar"), "/images/social/carbona-home-ar.jpg", "ar_EG"],
+    ["en", "/gallery", buildGalleryMetadata("en"), "/images/social/carbona-gallery-en.jpg", "en_US"],
+    ["ar", "/gallery", buildGalleryMetadata("ar"), "/images/social/carbona-gallery-ar.jpg", "ar_EG"],
+    ["en", "/pricing", buildSubpageMetadata("en", "/pricing"), "/images/social/carbona-pricing-en.jpg", "en_US"],
+    ["ar", "/pricing", buildSubpageMetadata("ar", "/pricing"), "/images/social/carbona-pricing-ar.jpg", "ar_EG"],
+  ];
+
+  for (const [locale, path, metadata, imagePath, ogLocale] of routes) {
+    const expectedUrl = `https://carbona.example${imagePath}`;
+    const image = metadata.openGraph?.images?.[0];
+    assert.equal(metadata.openGraph?.type, "website");
+    assert.equal(metadata.openGraph?.siteName, "CARBONA");
+    assert.equal(metadata.openGraph?.locale, ogLocale);
+    assert.equal(metadata.openGraph?.url, `https://carbona.example/${locale}${path === "/" ? "" : path}`);
+    assert.equal(image?.url, expectedUrl);
+    assert.equal(image?.secureUrl, expectedUrl);
+    assert.equal(image?.type, "image/jpeg");
+    assert.equal(image?.width, 1200);
+    assert.equal(image?.height, 630);
+    assert.ok(image?.alt);
+    assert.equal(metadata.twitter?.card, "summary_large_image");
+    assert.equal(metadata.twitter?.images?.[0]?.url, expectedUrl);
+    assert.ok(metadata.twitter?.images?.[0]?.alt);
+  }
+});
 
 test("sitemap contains localized /en and /ar landing routes with hreflang alternates", () => {
   const expectedLanguages = {
