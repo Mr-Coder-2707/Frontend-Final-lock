@@ -11,13 +11,13 @@
 
 ## Explore
 
-- [English Home](/en)
-- [Arabic Home](/ar)
-- [Product](/en#product)
-- [Solutions](/en#solutions)
-- [Resources and FAQ](/en#resources)
-- [Pricing](/en#pricing)
-- [Contact](/en#contact)
+- [English Home](https://www.carbona.me/en)
+- [Arabic Home](https://www.carbona.me/ar)
+- [Product](https://www.carbona.me/en#product)
+- [Solutions](https://www.carbona.me/en#solutions)
+- [Resources and FAQ](https://www.carbona.me/en#resources)
+- [Pricing](https://www.carbona.me/en#pricing)
+- [Contact](https://www.carbona.me/en#contact)
 
 ## Service availability
 
