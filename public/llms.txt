@@ -19,6 +19,13 @@
 - [Pricing](https://www.carbona.me/en#pricing)
 - [Contact](https://www.carbona.me/en#contact)
 
+## Gallery
+
+The gallery is available on a separate page in English and Arabic. It contains generated promotional artwork supplied for CARBONA. Dashboard imagery is conceptual artwork, not a verified screenshot of the live platform.
+
+- [English gallery](https://www.carbona.me/en/gallery)
+- [Arabic gallery](https://www.carbona.me/ar/gallery)
+
 ## Service availability
 
 The public marketing page works without service connections. Sign-in, account management, organization data, reports, and AI features require separately configured backend or AI service URLs. No AI response is generated when that service is disconnected.

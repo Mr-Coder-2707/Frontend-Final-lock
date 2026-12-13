@@ -14,8 +14,14 @@ test("sitemap contains localized /en and /ar landing routes with hreflang altern
     ar: "https://carbona.example/ar",
     "x-default": "https://carbona.example/en",
   };
+  const galleryLanguages = {
+    en: "https://carbona.example/en/gallery",
+    ar: "https://carbona.example/ar/gallery",
+    "x-default": "https://carbona.example/en/gallery",
+  };
 
-  assert.deepEqual(sitemap(), [
+  const entries = sitemap();
+  assert.deepEqual(entries.slice(0, 2), [
     {
       url: "https://carbona.example/en",
       priority: 1,
@@ -25,6 +31,37 @@ test("sitemap contains localized /en and /ar landing routes with hreflang altern
       url: "https://carbona.example/ar",
       priority: 1,
       alternates: { languages: expectedLanguages },
+    },
+  ]);
+  assert.deepEqual(entries.slice(2).map(({ url, priority, images, alternates }) => ({
+    url,
+    priority,
+    images,
+    alternates,
+  })), [
+    {
+      url: "https://carbona.example/en/gallery",
+      priority: 0.6,
+      images: [
+        "https://carbona.example/images/brand/carbona-about-sustainability.webp",
+        "https://carbona.example/images/sustainability/carbona-carbon-footprint.webp",
+        "https://carbona.example/images/platform/carbona-ai-sustainability.webp",
+        "https://carbona.example/images/industry/carbona-industrial-sustainability.webp",
+        "https://carbona.example/images/platform/carbona-platform-overview-artwork.webp",
+      ],
+      alternates: { languages: galleryLanguages },
+    },
+    {
+      url: "https://carbona.example/ar/gallery",
+      priority: 0.6,
+      images: [
+        "https://carbona.example/images/brand/carbona-about-sustainability.webp",
+        "https://carbona.example/images/sustainability/carbona-carbon-footprint.webp",
+        "https://carbona.example/images/platform/carbona-ai-sustainability.webp",
+        "https://carbona.example/images/industry/carbona-industrial-sustainability.webp",
+        "https://carbona.example/images/platform/carbona-platform-overview-artwork.webp",
+      ],
+      alternates: { languages: galleryLanguages },
     },
   ]);
 });

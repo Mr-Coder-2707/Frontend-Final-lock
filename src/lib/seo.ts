@@ -11,6 +11,64 @@ import { absoluteSiteUrl, SITE_URL } from "./site.ts";
 export const SITE_NAME = "CARBONA";
 export const OG_IMAGE_PATH = "/earth-hero.png";
 
+const GALLERY_IMAGES = [
+  {
+    path: "/images/brand/carbona-about-sustainability.webp",
+    name: "CARBONA sustainability brand artwork",
+    nameAr: "عمل فني تعريفي بهوية كربونة والاستدامة",
+    caption: "Promotional artwork introducing CARBONA and its sustainability focus.",
+    captionAr: "رسم ترويجي تعريفي بكربونة وتركيزها على الاستدامة.",
+    description: "Generated promotional illustration of CARBONA branding beside a green globe.",
+    descriptionAr: "رسم ترويجي مولّد لهوية كربونة بجوار كرة أرضية خضراء.",
+    width: 1152,
+    height: 864,
+  },
+  {
+    path: "/images/sustainability/carbona-carbon-footprint.webp",
+    name: "CARBONA carbon footprint concept artwork",
+    nameAr: "عمل فني توضيحي عن البصمة الكربونية من كربونة",
+    caption: "Illustration of measuring, understanding and reducing a carbon footprint.",
+    captionAr: "رسم توضيحي لقياس البصمة الكربونية وفهمها وخفضها.",
+    description: "Generated promotional illustration about carbon footprint measurement and reduction.",
+    descriptionAr: "رسم ترويجي مولّد عن قياس البصمة الكربونية وخفضها.",
+    width: 1152,
+    height: 864,
+  },
+  {
+    path: "/images/platform/carbona-ai-sustainability.webp",
+    name: "CARBONA AI sustainability promotional artwork",
+    nameAr: "عمل فني ترويجي من كربونة عن الذكاء الاصطناعي والاستدامة",
+    caption: "AI and analytics promotional concept with an illustrative dashboard.",
+    captionAr: "تصور ترويجي للذكاء الاصطناعي والتحليلات مع لوحة معلومات توضيحية.",
+    description: "Generated promotional concept showing AI imagery and an illustrative sustainability dashboard.",
+    descriptionAr: "تصور ترويجي مولّد يعرض صورة للذكاء الاصطناعي ولوحة معلومات توضيحية للاستدامة.",
+    width: 1152,
+    height: 864,
+  },
+  {
+    path: "/images/industry/carbona-industrial-sustainability.webp",
+    name: "CARBONA industrial sustainability promotional artwork",
+    nameAr: "عمل فني ترويجي من كربونة عن الاستدامة الصناعية",
+    caption: "Promotional illustration of industrial sustainability and emissions reduction.",
+    captionAr: "رسم ترويجي توضيحي للاستدامة الصناعية وخفض الانبعاثات.",
+    description: "Generated promotional illustration of an industrial facility in a green landscape.",
+    descriptionAr: "رسم ترويجي مولّد لمنشأة صناعية وسط مناظر خضراء.",
+    width: 1152,
+    height: 864,
+  },
+  {
+    path: "/images/platform/carbona-platform-overview-artwork.webp",
+    name: "CARBONA platform overview promotional artwork",
+    nameAr: "تصميم ترويجي تعريفي بمنصة كربونة",
+    caption: "Promotional platform artwork. Its depicted dashboard is illustrative, not a verified live screenshot.",
+    captionAr: "تصميم ترويجي للمنصة. لوحة المعلومات المرسومة توضيحية وليست لقطة شاشة مؤكدة من المنصة الحالية.",
+    description: "Generated CARBONA platform promotional artwork; the depicted dashboard is illustrative.",
+    descriptionAr: "عمل فني ترويجي مولّد لمنصة كربونة، ولوحة المعلومات المرسومة توضيحية.",
+    width: 1024,
+    height: 1024,
+  },
+];
+
 export const LOCALE_SEO: Record<
   SupportedLocale,
   {
@@ -135,6 +193,44 @@ export function buildLandingMetadata(locale: SupportedLocale): Metadata {
   };
 }
 
+export function buildGalleryMetadata(locale: SupportedLocale): Metadata {
+  const isArabic = locale === "ar";
+  const title = isArabic ? "معرض صور كربونة | كربونة" : "CARBONA Gallery | CARBONA";
+  const description = isArabic
+    ? "معرض مستقل لأعمال كربونة الترويجية ورسومات الاستدامة. لوحات المنصة الظاهرة رسومات توضيحية وليست لقطات شاشة مؤكدة."
+    : "A separate gallery of CARBONA promotional and sustainability artwork. Depicted platform dashboards are illustrative, not verified screenshots.";
+  const canonicalUrl = absoluteSiteUrl(localizedPath(locale, "/gallery")) ?? localizedPath(locale, "/gallery");
+  const enUrl = absoluteSiteUrl(localizedPath("en", "/gallery")) ?? localizedPath("en", "/gallery");
+  const arUrl = absoluteSiteUrl(localizedPath("ar", "/gallery")) ?? localizedPath("ar", "/gallery");
+  const socialImage = absoluteSiteUrl(OG_IMAGE_PATH);
+
+  return {
+    title,
+    description,
+    alternates: {
+      canonical: canonicalUrl,
+      languages: { en: enUrl, ar: arUrl, "x-default": enUrl },
+    },
+    robots: { index: true, follow: true, googleBot: { index: true, follow: true } },
+    openGraph: {
+      title,
+      description,
+      siteName: SITE_NAME,
+      type: "website",
+      locale: LOCALE_SEO[locale].ogLocale,
+      alternateLocale: [LOCALE_SEO[locale].ogLocaleAlternate],
+      url: canonicalUrl,
+      ...(socialImage ? { images: [{ url: socialImage, alt: LOCALE_SEO[locale].ogAlt }] } : {}),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      ...(socialImage ? { images: [socialImage] } : {}),
+    },
+  };
+}
+
 export function buildSubpageMetadata(locale: SupportedLocale, slugPath: string): Metadata {
   const title = getRouteTitle(locale, slugPath);
   const seo = LOCALE_SEO[locale];
@@ -166,6 +262,7 @@ export function buildLandingStructuredData(locale: SupportedLocale) {
         "@type": "Organization",
         ...(rootUrl ? { "@id": `${rootUrl}/#organization` } : {}),
         name: SITE_NAME,
+        alternateName: "كربونة",
         email: "Carbona.info@gmail.com",
         ...(rootUrl ? { url: rootUrl } : {}),
         ...(logoUrl ? { logo: logoUrl } : {}),
@@ -174,6 +271,7 @@ export function buildLandingStructuredData(locale: SupportedLocale) {
         "@type": "WebSite",
         ...(rootUrl ? { "@id": `${rootUrl}/#website` } : {}),
         name: SITE_NAME,
+        alternateName: "كربونة",
         description: seo.description,
         inLanguage: locale,
         ...(rootUrl ? { url: rootUrl } : {}),
@@ -187,6 +285,47 @@ export function buildLandingStructuredData(locale: SupportedLocale) {
       },
     ],
   };
+}
+
+export function buildGalleryStructuredData(locale: SupportedLocale) {
+  const pageUrl = absoluteSiteUrl(localizedPath(locale, "/gallery"));
+
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        ...(pageUrl ? { "@id": `${pageUrl}#webpage`, url: pageUrl } : {}),
+        name: locale === "ar" ? "معرض صور كربونة" : "CARBONA Gallery",
+        description:
+          locale === "ar"
+            ? "معرض مستقل لأعمال كربونة الترويجية ورسومات الاستدامة."
+            : "A separate gallery of CARBONA promotional and sustainability artwork.",
+        inLanguage: locale,
+      },
+      ...GALLERY_IMAGES.flatMap((image) => {
+        const contentUrl = absoluteSiteUrl(image.path);
+        return contentUrl
+          ? [{
+              "@type": "ImageObject",
+              contentUrl,
+              name: locale === "ar" ? image.nameAr : image.name,
+              caption: locale === "ar" ? image.captionAr : image.caption,
+              description: locale === "ar" ? image.descriptionAr : image.description,
+              encodingFormat: "image/webp",
+              width: image.width,
+              height: image.height,
+              inLanguage: locale,
+              ...(pageUrl ? { mainEntityOfPage: pageUrl } : {}),
+            }]
+          : [];
+      }),
+    ],
+  };
+}
+
+export function getGalleryImagePaths() {
+  return GALLERY_IMAGES.map(({ path }) => path);
 }
 
 export function getSitemapAlternates() {

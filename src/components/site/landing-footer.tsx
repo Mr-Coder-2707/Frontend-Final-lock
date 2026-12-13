@@ -15,7 +15,7 @@ const FOOTER_SECTIONS = [
 ] as const;
 
 export function LandingFooter() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
 
   return (
     <footer className="bg-forest-950 text-cream">
@@ -44,6 +44,12 @@ export function LandingFooter() {
         </Reveal>
 
         <div className="mt-10 grid grid-cols-2 gap-x-6 gap-y-3 sm:flex sm:flex-wrap sm:justify-start sm:gap-y-2 lg:justify-end">
+          <Link
+            href={`/${lang}/gallery`}
+            className="text-sm text-cream/75 transition-colors hover:text-cream"
+          >
+            {lang === "ar" ? "معرض الصور" : "Gallery"}
+          </Link>
           {FOOTER_SECTIONS.map((section) => (
             <SectionLink
               key={section.id}

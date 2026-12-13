@@ -176,8 +176,9 @@ export function AppRoot() {
     }
   }, [status, isAppRoute, route, setRedirectAfterLogin]);
 
+  const isPublicLanding = route === "/" || route === "";
   const showSplash =
-    status === "loading" ||
+    (status === "loading" && !isPublicLanding) ||
     (isAuthRoute && status === "authenticated") ||
     isForbiddenAdminRoute ||
     ((isAppRoute || route === "/subscription") && status === "unauthenticated");

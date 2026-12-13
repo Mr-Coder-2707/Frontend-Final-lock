@@ -132,6 +132,33 @@ export const en = {
         },
       ],
     },
+    visuals: {
+      eyebrow: "CARBONA VISUALS",
+      title: "A visual introduction to CARBONA",
+      subtitle: "Promotional artwork illustrating carbon management, industrial sustainability and CARBONA’s platform.",
+      items: {
+        about: {
+          alt: "CARBONA promotional artwork showing a green globe and the brand identity",
+          caption: "Promotional artwork introducing CARBONA and its sustainability focus.",
+        },
+        footprint: {
+          alt: "CARBONA carbon footprint concept artwork with a green footprint and emissions symbols",
+          caption: "Illustration of measuring, understanding and reducing a carbon footprint.",
+        },
+        ai: {
+          alt: "CARBONA AI and analytics promotional artwork with an illustrative sustainability dashboard",
+          caption: "Promotional AI and analytics concept. The dashboard shown is illustrative artwork, not a verified screenshot of the live platform.",
+        },
+        industry: {
+          alt: "CARBONA industrial sustainability artwork showing a factory among green landscapes",
+          caption: "Promotional illustration of industrial sustainability and emissions reduction.",
+        },
+        platform: {
+          alt: "CARBONA platform promotional artwork with an illustrative dashboard and globe",
+          caption: "Promotional platform artwork. The dashboard shown is illustrative and is not a verified screenshot of the live platform.",
+        },
+      },
+    },
     solutions: {
       eyebrow: "SOLUTIONS",
       title: "Built for Egyptian industry",
