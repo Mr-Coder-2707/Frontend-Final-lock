@@ -367,8 +367,23 @@ export function buildLandingStructuredData(locale: SupportedLocale) {
         name: SITE_NAME,
         alternateName: "كربونة",
         email: "Carbona.info@gmail.com",
+        telephone: "+20-11-5532-8297",
+        disambiguatingDescription:
+          "Egyptian ClimateTech software platform for industrial Scope 1, 2, and 3 carbon-footprint management — not affiliated with consumer cleaning brands or unrelated businesses with similar names.",
+        areaServed: { "@type": "Country", name: "Egypt" },
         ...(rootUrl ? { url: rootUrl } : {}),
         ...(logoUrl ? { logo: logoUrl } : {}),
+      },
+      {
+        "@type": "SoftwareApplication",
+        ...(rootUrl ? { "@id": `${rootUrl}/#software` } : {}),
+        name: "CARBONA — Carbon Footprint AI",
+        applicationCategory: "BusinessApplication",
+        operatingSystem: "Web",
+        ...(pageUrl ? { url: pageUrl } : {}),
+        inLanguage: locale,
+        description: seo.description,
+        ...(rootUrl ? { provider: { "@id": `${rootUrl}/#organization` } } : {}),
       },
       {
         "@type": "WebSite",
