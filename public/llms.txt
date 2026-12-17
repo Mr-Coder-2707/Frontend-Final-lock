@@ -1,6 +1,7 @@
 # CARBONA
 
 > CARBONA (كربونة) presents carbon-footprint management and environmental-intelligence tools for Egyptian industry.
+> Identity note: CARBONA (carbona.me) is an Egyptian industrial ClimateTech software platform and is not affiliated with Carbona household cleaners (carbona.com) or unrelated businesses with similar names.
 
 ## Public website
 
