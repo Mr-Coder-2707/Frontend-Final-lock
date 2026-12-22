@@ -4,7 +4,7 @@ import { SITE_URL } from "./site";
 import { teamContent } from "./team-content";
 
 function pageUrl(locale: SupportedLocale, path: string) {
-  return new URL(localizedPath(locale, path), "https://carbona.me").toString();
+  return new URL(localizedPath(locale, path), SITE_URL).toString();
 }
 
 export function teamMetadata(locale: SupportedLocale): Metadata {
