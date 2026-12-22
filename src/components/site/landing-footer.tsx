@@ -44,6 +44,12 @@ export function LandingFooter() {
         </Reveal>
 
         <div className="mt-10 grid grid-cols-2 gap-x-6 gap-y-3 sm:flex sm:flex-wrap sm:justify-start sm:gap-y-2 lg:justify-end">
+          <a href={`/${lang}/about`} className="text-sm text-cream/75 transition-colors hover:text-cream">
+            {lang === "ar" ? "عن كربونة" : "About CARBONA"}
+          </a>
+          <a href={`/${lang}/team`} className="text-sm text-cream/75 transition-colors hover:text-cream">
+            {lang === "ar" ? "تعرّف على الفريق" : "Meet the Team"}
+          </a>
           <Link
             href={`/${lang}/gallery`}
             className="text-sm text-cream/75 transition-colors hover:text-cream"

@@ -1,0 +1,46 @@
+.page { background: #f9f5ec; color: #183c2e; min-height: 100vh; }
+.header { border-bottom: 1px solid #e5dece; }
+.nav, .footer { max-width: 1280px; margin: auto; padding: 14px clamp(20px, 5vw, 72px); display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.navLinks { display: flex; align-items: center; gap: 24px; font-size: 14px; font-weight: 600; }
+.language { border: 1px solid #d4c9b2; border-radius: 30px; padding: 9px 17px; }
+.page a { transition: color .18s ease, background-color .18s ease, border-color .18s ease; }
+.page a:focus-visible { outline: 3px solid #2e6b56; outline-offset: 4px; }
+.nav a:hover, .footer a:hover { color: #2e6b56; }
+.hero { max-width: 1280px; margin: auto; padding: clamp(28px, 5vw, 72px) clamp(20px, 5vw, 72px); display: grid; gap: 24px; align-items: stretch; }
+.heroCopy { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding-block: 12px; }
+.eyebrow, .kicker { font-size: 12px; font-weight: 700; letter-spacing: .16em; color: #496650; }
+.eyebrow { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; }
+.eyebrow span { width: 30px; height: 2px; background: #a78039; }
+.hero h1 { font-size: clamp(46px, 7.4vw, 104px); line-height: 1.03; letter-spacing: -.055em; font-weight: 600; }
+.subtitle { color: #72551e; font-weight: 600; font-size: clamp(19px, 2.2vw, 30px); margin-top: 16px; }
+.intro { max-width: 540px; font-size: clamp(16px, 1.5vw, 20px); line-height: 1.75; color: #405449; margin-top: 18px; }
+.heroLink { margin-top: 26px; font-size: 14px; font-weight: 700; border-bottom: 1px solid #a78039; padding-bottom: 5px; }
+.heroLink span { margin-inline-start: 8px; }
+.art { display: grid; place-items: center; overflow: hidden; background: #0f3d2e; border-radius: 4px 44px 4px 4px; min-height: 230px; }
+.teamPhoto { display: block; width: 100%; height: auto; }
+.expertise { background: #fffdf7; border-block: 1px solid #e5dece; padding: clamp(48px, 7vw, 100px) max(calc((100vw - 1136px) / 2), 5vw); }
+.sectionHeading { max-width: 690px; margin-bottom: 30px; }
+.kicker { margin-bottom: 12px; color: #72551e; }
+.page h2 { font-size: clamp(30px, 4vw, 56px); line-height: 1.15; font-weight: 600; letter-spacing: -.035em; }
+.sectionHeading > p:last-child, .purpose div > p:last-child, .cta p { font-size: 17px; line-height: 1.75; color: #405449; margin-top: 14px; }
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; list-style: none; padding: 0; }
+.card { border: 1px solid #e0d8c7; border-radius: 12px; padding: clamp(16px, 2.3vw, 28px); min-height: 132px; background: #f9f5ec; }
+.card svg { color: #2e6b56; margin-bottom: 15px; }
+.card h3 { font-size: clamp(15px, 1.5vw, 19px); font-weight: 600; line-height: 1.4; }
+.purpose { max-width: 1280px; margin: auto; padding: clamp(48px, 7vw, 100px) clamp(20px, 5vw, 72px); display: grid; gap: 28px; }
+.purpose > div { border-top: 2px solid #a78039; padding-top: 20px; }
+.cta { max-width: 1136px; margin: 0 auto 32px; background: #0f3d2e; color: #f9f5ec; padding: clamp(24px, 4vw, 56px); border-radius: 4px 32px 4px 4px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 22px; }
+.cta p { color: #d9e3d7; }
+.cta a { display: inline-flex; align-items: center; gap: 10px; background: #ebd9b7; color: #183c2e; padding: 12px 22px; border-radius: 30px; font-weight: 700; }
+.cta a:hover { background: #f9f5ec; }
+.footer { justify-content: flex-start; border-top: 1px solid #e5dece; padding-block: 22px; font-size: 14px; gap: 24px; }
+:global([dir="rtl"]) .hero h1, :global([dir="rtl"]) .page h2 { letter-spacing: normal; }
+@media (min-width: 760px) {
+  .hero { grid-template-columns: 1.12fr .88fr; gap: 40px; }
+  .art { min-height: 390px; }
+  .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .purpose { grid-template-columns: 1fr 1fr; gap: 48px; }
+}
+@media (max-width: 1230px) { .cta { margin-inline: 5vw; } }
+@media (max-width: 480px) { .aboutNav { display: none; } }
+@media (prefers-reduced-motion: reduce) { .page a { transition: none; } }

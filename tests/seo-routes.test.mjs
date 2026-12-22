@@ -63,7 +63,7 @@ test("sitemap contains localized /en and /ar landing routes with hreflang altern
       alternates: { languages: expectedLanguages },
     },
   ]);
-  assert.deepEqual(entries.slice(2).map(({ url, priority, images, alternates }) => ({
+  assert.deepEqual(entries.slice(2, 4).map(({ url, priority, images, alternates }) => ({
     url,
     priority,
     images,
@@ -94,6 +94,18 @@ test("sitemap contains localized /en and /ar landing routes with hreflang altern
       alternates: { languages: galleryLanguages },
     },
   ]);
+});
+
+test("sitemap includes localized team, about and member routes", async () => {
+  const { teamProfiles, profileSlug } = await import("../src/lib/team-profiles.ts");
+  const entries = sitemap();
+  for (const locale of ["en", "ar"]) {
+    for (const path of ["team", "about", ...teamProfiles.map((profile) => `team/${profileSlug(profile)}`)]) {
+      const entry = entries.find(({ url }) => url === `https://carbona.example/${locale}/${path}`);
+      assert.ok(entry, `Missing ${locale}/${path}`);
+      assert.equal(entry.alternates.languages[locale], entry.url);
+    }
+  }
 });
 
 test("robots retains public crawl access and points to the generated sitemap", () => {

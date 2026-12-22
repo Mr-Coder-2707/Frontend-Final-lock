@@ -1,0 +1,15 @@
+.details {
+  display: grid;
+  gap: 20px;
+  margin-block: 22px;
+}
+.details h3 {
+  font-size: 18px;
+  font-weight: 600;
+}
+.details ul {
+  list-style: disc;
+  padding-inline-start: 22px;
+  margin-block: 8px 0;
+  line-height: 1.7;
+}

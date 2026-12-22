@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "../lib/site.ts";
 import { getGalleryImagePaths } from "../lib/seo.ts";
+import { teamProfiles } from "../lib/team-profiles.ts";
+import { profileImageUrl, profileUrl } from "../lib/team-profile-seo.ts";
 
 export const dynamic = "force-static";
 
@@ -47,5 +49,22 @@ export default function sitemap(): MetadataRoute.Sitemap {
       images,
       alternates: { languages: galleryLanguages },
     },
+    ...["team", "about"].flatMap((path) => {
+      const en = new URL(`/en/${path}`, siteUrl).toString();
+      const ar = new URL(`/ar/${path}`, siteUrl).toString();
+      const alternates = { languages: { en, ar, "x-default": en } };
+      return [{ url: en, priority: 0.7, alternates }, { url: ar, priority: 0.7, alternates }];
+    }),
+    ...teamProfiles.flatMap((profile) => {
+      const en = profileUrl("en", profile);
+      const ar = profileUrl("ar", profile);
+      const alternates = { languages: { en, ar, "x-default": en } };
+      return (["en", "ar"] as const).map((locale) => ({
+        url: profileUrl(locale, profile),
+        images: [profileImageUrl(locale, profile)],
+        priority: 0.6,
+        alternates,
+      }));
+    }),
   ];
 }

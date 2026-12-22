@@ -1,0 +1,8 @@
+.text { white-space: pre-line; }
+.more { margin-top: 10px; }
+.more summary { display: inline-block; cursor: pointer; color: #2e6b56; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; list-style: none; }
+.more summary::-webkit-details-marker { display: none; }
+.more summary:focus-visible { outline: 2px solid #2e6b56; outline-offset: 4px; border-radius: 3px; }
+.more .text { margin-top: 12px; }
+.readLess, .more[open] .readMore { display: none; }
+.more[open] .readLess { display: inline; }
