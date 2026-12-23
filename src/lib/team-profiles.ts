@@ -127,7 +127,7 @@ export const teamProfiles: TeamProfile[] = [
     biography: null,
     photo: { src: "/images/team/shams-mohamed.webp", alt: "Portrait of Shams Mohamed" },
     github: null,
-    linkedin: null,
+    linkedin: "https://www.linkedin.com/in/shams-mohamed-dev/",
   },
   {
     id: "member-08",
