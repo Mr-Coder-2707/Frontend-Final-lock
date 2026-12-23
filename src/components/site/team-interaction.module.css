@@ -47,6 +47,8 @@
 .record summary::after { content: "+"; margin-inline-start: auto; color: #765c2e; }
 .record details[open] summary::after { content: "−"; }
 .record .avatar { width: 38px; height: 38px; }
+.recordRole { display: block; font-size: 12px; font-weight: 400; color: #52685c; line-height: 1.4; }
+.recordLink { display: inline-block; margin: 0 12px 12px; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 .record .monogram span { font-size: 10px; }
 .details { text-align: start; padding: 0 16px 16px; }
 .pending { color: #765c2e; font-size: 14px; line-height: 1.6; margin-block: 10px; }

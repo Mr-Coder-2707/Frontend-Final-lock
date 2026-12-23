@@ -191,9 +191,15 @@ export function TeamInteraction({ locale }: { locale: SupportedLocale }) {
           {teamProfiles.map((profile, index) => (
             <article key={profile.id} id={profile.id} className={styles.record}>
               <details>
-                <summary><Avatar profile={profile} index={index} /><span>{profileName(profile, index, locale)}</span></summary>
+                <summary>
+                  <Avatar profile={profile} index={index} />
+                  <span>{profileName(profile, index, locale)}{profile.role?.[locale] && <small className={styles.recordRole}>{profile.role[locale]}</small>}</span>
+                </summary>
                 <ProfileDetails profile={profile} index={index} locale={locale} />
               </details>
+              {profile.name && profile.role?.[locale] && <a className={styles.recordLink} href={`/${locale}/team/${encodeURIComponent(profileSlug(profile))}`}>
+                {c.viewProfile} · {profile.name}
+              </a>}
             </article>
           ))}
         </div>

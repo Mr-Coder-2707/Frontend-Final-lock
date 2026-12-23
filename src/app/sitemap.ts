@@ -55,7 +55,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       const alternates = { languages: { en, ar, "x-default": en } };
       return [{ url: en, priority: 0.7, alternates }, { url: ar, priority: 0.7, alternates }];
     }),
-    ...teamProfiles.flatMap((profile) => {
+    ...teamProfiles.filter((profile) => profile.name && profile.role).flatMap((profile) => {
       const en = profileUrl("en", profile);
       const ar = profileUrl("ar", profile);
       const alternates = { languages: { en, ar, "x-default": en } };

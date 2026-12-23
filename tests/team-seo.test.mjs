@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 
 process.env.NEXT_PUBLIC_SITE_URL = "https://www.carbona.example";
 const { teamMetadata, teamStructuredData } = await import("../src/lib/team-seo.ts");
+const { profileStructuredData, profileMetadata, personId } = await import("../src/lib/team-profile-seo.ts");
+const { teamProfiles } = await import("../src/lib/team-profiles.ts");
 
 test("team metadata uses the canonical host and localized content", () => {
   for (const locale of ["en", "ar"]) {
@@ -16,15 +18,32 @@ test("team metadata uses the canonical host and localized content", () => {
   }
 });
 
-test("team graph connects the published developer and breadcrumbs", () => {
+test("team and profile graphs connect every named published member", () => {
   const { "@graph": graph } = teamStructuredData("en");
-  const person = graph.find((node) => node["@type"] === "Person");
+  const people = graph.filter((node) => node["@type"] === "Person");
   const organization = graph.find((node) => node["@type"] === "Organization");
   const breadcrumbs = graph.find((node) => node["@type"] === "BreadcrumbList");
-  assert.equal(person.name, "Mahmoud Sabry Elkhwass");
-  assert.equal(person.jobTitle, "Full-Stack Developer");
-  assert.equal(person.worksFor["@id"], organization["@id"]);
-  assert.equal(organization.employee["@id"], person["@id"]);
+  const list = graph.find((node) => node["@type"] === "ItemList");
+  const named = teamProfiles.filter((profile) => profile.name && profile.role?.en);
+  assert.equal(people.length, named.length);
+  assert.equal(list.numberOfItems, named.length);
+  for (const profile of named) {
+    const person = people.find((node) => node["@id"] === personId(profile));
+    assert.equal(person.name, profile.name);
+    assert.equal(person.jobTitle, profile.role.en);
+    assert.equal(person.worksFor["@id"], organization["@id"]);
+    assert.ok(organization.member.some((member) => member["@id"] === person["@id"]));
+    assert.equal(person.image.contentUrl, `https://www.carbona.example${profile.photo.src}`);
+    for (const locale of ["en", "ar"]) {
+      const profileGraph = profileStructuredData(locale, profile)["@graph"];
+      assert.equal(profileGraph[0]["@type"], "ProfilePage");
+      assert.equal(profileGraph[0].mainEntity["@id"], person["@id"]);
+      assert.equal(profileGraph[2]["@id"], person["@id"]);
+    }
+  }
+  for (const placeholder of teamProfiles.filter((profile) => !profile.name)) {
+    assert.equal(profileMetadata("en", placeholder).robots.index, false);
+  }
   assert.equal(breadcrumbs.itemListElement[1].item, "https://www.carbona.example/en/team");
   assert.doesNotThrow(() => JSON.parse(JSON.stringify(graph)));
 });

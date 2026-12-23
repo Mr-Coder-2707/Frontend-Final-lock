@@ -247,10 +247,10 @@ export const teamProfiles: TeamProfile[] = [
 
 export const profileCopy = {
   en: {
-    heading: "Meet our 14 team members",
+    heading: "Meet the CARBONA team",
     hint: "Hover or select to explore the team",
     touchHint: "Tap to explore the team",
-    pending: "Verified profile information is coming soon.",
+    pending: "Explore the published team roles and profiles.",
     member: "Team member",
     placeholder: "Profile placeholder",
     role: "Role",
@@ -274,10 +274,10 @@ export const profileCopy = {
     readLess: "Show less",
   },
   ar: {
-    heading: "تعرّف على أعضاء فريقنا الـ 14",
+    heading: "تعرّف على فريق كربونة",
     hint: "مرّر المؤشر أو انقر لاستكشاف الفريق",
     touchHint: "المس لاستكشاف الفريق",
-    pending: "ستُضاف معلومات الملفات بعد التحقق منها.",
+    pending: "تعرّف على الأدوار والملفات المنشورة لأعضاء الفريق.",
     member: "عضو الفريق",
     placeholder: "ملف مؤقت",
     role: "الدور المهني",

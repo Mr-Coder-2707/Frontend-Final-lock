@@ -100,7 +100,7 @@ test("sitemap includes localized team, about and member routes", async () => {
   const { teamProfiles, profileSlug } = await import("../src/lib/team-profiles.ts");
   const entries = sitemap();
   for (const locale of ["en", "ar"]) {
-    for (const path of ["team", "about", ...teamProfiles.map((profile) => `team/${profileSlug(profile)}`)]) {
+    for (const path of ["team", "about", ...teamProfiles.filter((profile) => profile.name && profile.role).map((profile) => `team/${profileSlug(profile)}`)]) {
       const entry = entries.find(({ url }) => url === `https://carbona.example/${locale}/${path}`);
       assert.ok(entry, `Missing ${locale}/${path}`);
       assert.equal(entry.alternates.languages[locale], entry.url);

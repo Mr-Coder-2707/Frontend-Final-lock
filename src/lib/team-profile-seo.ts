@@ -17,6 +17,30 @@ export function profileImageUrl(locale: SupportedLocale, profile: TeamProfile) {
   return `${profileUrl(locale, profile)}/opengraph-image?v=${PROFILE_IMAGE_VERSION}`;
 }
 
+// Use one person identifier across the English and Arabic pages.
+export function personId(profile: TeamProfile) {
+  return `${profileUrl("en", profile)}#person`;
+}
+
+export function publishedPerson(locale: SupportedLocale, profile: TeamProfile) {
+  if (!profile.name || !profile.role?.[locale]) return null;
+  const organizationId = `${profileSiteOrigin}/#organization`;
+  return {
+    "@type": "Person", "@id": personId(profile), name: profile.name,
+    url: profileUrl("en", profile), jobTitle: profile.role[locale],
+    worksFor: { "@id": organizationId }, memberOf: { "@id": organizationId },
+    mainEntityOfPage: { "@id": `${profileUrl("en", profile)}#webpage` },
+    ...(profile.biography?.[locale] ? { description: profile.biography[locale] } : {}),
+    ...(profile.photo ? { image: {
+      "@type": "ImageObject", contentUrl: new URL(profile.photo.src, profileSiteOrigin).toString(),
+      caption: profile.photo.alt,
+    } } : {}),
+    // Published links are only asserted as identity equivalences after verification.
+    ...(profile.verified && (profile.github || profile.linkedin)
+      ? { sameAs: [profile.github, profile.linkedin].filter(Boolean) } : {}),
+  };
+}
+
 export function profilePresentation(locale: SupportedLocale, profile: TeamProfile) {
   const index = teamProfiles.findIndex((item) => item.id === profile.id);
   const name = profileName(profile, index, locale);
@@ -42,7 +66,7 @@ export function profileMetadata(locale: SupportedLocale, profile: TeamProfile): 
       canonical: url,
       languages: { en: profileUrl("en", profile), ar: profileUrl("ar", profile), "x-default": profileUrl("en", profile) },
     },
-    robots: { index: true, follow: true },
+    robots: { index: Boolean(profile.name && profile.role), follow: true },
     openGraph: {
       type: "profile", title, description, url, siteName: "CARBONA",
       locale: locale === "ar" ? "ar_EG" : "en_US",
@@ -54,32 +78,24 @@ export function profileMetadata(locale: SupportedLocale, profile: TeamProfile): 
 }
 
 export function profileStructuredData(locale: SupportedLocale, profile: TeamProfile) {
-  const { name, role, biography, description } = profilePresentation(locale, profile);
+  const { name, description } = profilePresentation(locale, profile);
   const url = profileUrl(locale, profile);
   const organizationId = `${profileSiteOrigin}/#organization`;
-  const personId = `${url}#person`;
-  const verified = Boolean(profile.verified && profile.name);
+  const person = publishedPerson(locale, profile);
   return {
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": verified ? "ProfilePage" : "WebPage", "@id": `${url}#webpage`, url,
+        "@type": person ? "ProfilePage" : "WebPage", "@id": `${url}#webpage`, url,
         name, description, inLanguage: locale,
         isPartOf: { "@id": new URL(`/${locale}/team`, profileSiteOrigin).toString() },
-        ...(verified ? { mainEntity: { "@id": personId } } : { about: { "@id": organizationId } }),
+        ...(person ? { mainEntity: { "@id": person["@id"] } } : { about: { "@id": organizationId } }),
       },
       {
         "@type": "Organization", "@id": organizationId, name: "CARBONA", alternateName: "كربونة",
         url: profileSiteOrigin,
       },
-      ...(verified ? [{
-        "@type": "Person", "@id": personId, name,
-        ...(role ? { jobTitle: role } : {}),
-        ...(biography ? { description: biography } : {}),
-        worksFor: { "@id": organizationId },
-        ...(profile.photo ? { image: new URL(profile.photo.src, profileSiteOrigin).toString() } : {}),
-        ...((profile.github || profile.linkedin) ? { sameAs: [profile.github, profile.linkedin].filter(Boolean) } : {}),
-      }] : []),
+      ...(person ? [person] : []),
     ],
   };
 }
