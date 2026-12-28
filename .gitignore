@@ -56,7 +56,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-local-*
+/local-*
 .*-worktrees/
 .runtime-logs/
 *.log
