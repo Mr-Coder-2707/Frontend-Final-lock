@@ -43,7 +43,7 @@ export type CompanyRegistrationDeps<TCreated> = RollbackDeps & {
   signUpWithSupabase: (
     email: string,
   ) => Promise<{
-    user: { id: string; identities?: unknown[] } | null;
+    user: { id: string; identities?: unknown[]; email_confirmed_at?: string | null } | null;
     session: unknown | null;
     error: { code?: string; status?: number } | null;
   }>;
@@ -117,16 +117,14 @@ export async function executeCompanyRegistration<TCreated>(
     return { status: 503, body: { error: "ACCOUNT_SETUP_FAILED" } };
   }
 
-  const sessionUser = deps.serializeSessionUser(created);
-  if (authResult.session) {
-    await deps.setSessionCookie(sessionUser);
-  }
+  // A registration never mints an app session. Confirmation callback and login
+  // both re-check Supabase's verified identity and the persisted profile.
   return {
     status: 201,
     body: {
-      user: authResult.session ? sessionUser : null,
+      user: null,
       email,
-      emailConfirmationRequired: !authResult.session,
+      emailConfirmationRequired: true,
     },
   };
 }
@@ -138,7 +136,7 @@ export type EmployeeRegistrationDeps<TCreated> = RollbackDeps & {
   signUpWithSupabase: (
     email: string,
   ) => Promise<{
-    user: { id: string; identities?: unknown[] } | null;
+    user: { id: string; identities?: unknown[]; email_confirmed_at?: string | null } | null;
     session: unknown | null;
     error: { code?: string; status?: number } | null;
   }>;
@@ -222,16 +220,14 @@ export async function executeEmployeeRegistration<TCreated>(
     };
   }
 
-  const sessionUser = deps.serializeSessionUser(result);
-  if (authResult.session) {
-    await deps.setSessionCookie(sessionUser);
-  }
+  // Invite approval remains pending; only the callback/login path may issue a
+  // session after confirmation and an ACTIVE profile check.
   return {
     status: 201,
     body: {
-      user: authResult.session ? sessionUser : null,
+      user: null,
       email,
-      emailConfirmationRequired: !authResult.session,
+      emailConfirmationRequired: true,
     },
   };
 }

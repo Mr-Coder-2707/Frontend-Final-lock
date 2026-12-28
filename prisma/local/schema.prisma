@@ -1,0 +1,299 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../.prisma-client/local"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("LOCAL_DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// CARBONA — production schema
+// Companies are the tenant root; users belong to one company; all operational
+// data (monthly activity records, production line readings) is scoped to a
+// company and persists in the separate local SQLite database when AUTH_MODE=local.
+// ---------------------------------------------------------------------------
+
+model Company {
+  id              String   @id @default(cuid())
+  name            String   @unique
+  industry        String
+  location        String
+  size            String
+  taxRegistration String?  @unique
+  employeeCount   Int      @default(0)
+  facilityNumbers String   @default("[]")
+  createdAt       DateTime @default(now())
+
+  users          User[]
+  records        MonthlyRecord[]
+  lines          ProductionLine[]
+  reports        Report[]
+  uploads        UploadFile[]
+  notifications  Notification[]
+  inviteCodes    InviteCode[]
+  activityLogs   ActivityLog[]
+  subscription  Subscription?
+  subscriptionEvents SubscriptionEvent[]
+  devices         Device[]
+}
+
+model Device {
+  id           String   @id @default(cuid())
+  companyId    String
+  deviceId     String
+  name         String
+  deviceType   String   @default("ESP32 Smart Carbon Monitoring Box")
+  facility     String
+  tokenHash    String
+  config       String   @default("{}")
+  lastSeenAt   DateTime?
+  createdAt    DateTime @default(now())
+
+  company  Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  readings DeviceReading[]
+
+  @@unique([companyId, deviceId])
+  @@index([companyId, lastSeenAt])
+}
+
+model DeviceReading {
+  id          String   @id @default(cuid())
+  deviceId    String
+  timestamp   DateTime
+  voltage     Float?
+  current     Float?
+  power       Float?
+  energyKwh   Float?
+  temperature Float?
+  humidity    Float?
+  occupancy   Boolean?
+  lightLevel  Float?
+  createdAt   DateTime @default(now())
+
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@unique([deviceId, timestamp])
+  @@index([deviceId, timestamp])
+}
+
+model Subscription {
+  id            String   @id @default(cuid())
+  companyId     String   @unique
+  planId        String   @default("free")
+  status        String   @default("ACTIVE") // ACTIVE | CANCELED
+  interval      String   @default("monthly") // monthly | yearly
+  startDate     DateTime @default(now())
+  renewalDate   DateTime?
+  canceledAt    DateTime?
+  updatedAt     DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+}
+
+model SubscriptionEvent {
+  id         String   @id @default(cuid())
+  companyId  String
+  action     String   // ACTIVATED | CANCELED | DOWNGRADED
+  planId     String
+  status     String
+  interval   String
+  provider   String   @default("mock")
+  createdAt  DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, createdAt])
+}
+
+model User {
+  id           String   @id @default(cuid())
+  companyId    String
+  authUserId   String?  @unique
+  name         String
+  email        String   @unique
+  passwordHash String?
+  role         String   // COMPANY_ADMIN | MANAGER | ANALYST | VIEWER
+  department   String   @default("")
+  status       String   @default("ACTIVE") // ACTIVE | PENDING | INACTIVE
+  // Preferences (JSON object) — appearance, dateFormat, notifications flags
+  preferences  String   @default("{}")
+  createdAt    DateTime @default(now())
+
+  company       Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  reports       Report[]
+  uploads       UploadFile[]
+  conversations Conversation[]
+  localSessions  LocalSession[]
+}
+
+model InviteCode {
+  id        String   @id @default(cuid())
+  companyId String
+  code      String   @unique
+  createdBy String?
+  usedById  String?
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  expiresAt DateTime?
+  maxUses   Int      @default(1)
+  useCount  Int      @default(0)
+  revokedAt DateTime?
+
+  company Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+}
+
+// Monthly activity dataset that powers dashboards, reports and the AI layer.
+// One row per company per month (YYYY-MM). Emissions in tCO2e, energy in MWh,
+// production output in tonnes — mirrors the CSV/JSON import schema.
+model MonthlyRecord {
+  id          String @id @default(cuid())
+  companyId   String
+  month       String // "2024-01"
+  fuel        Float  // Scope 1 — fuel combustion tCO2e
+  process     Float  // Scope 1 — process emissions tCO2e
+  electricity Float  // Scope 2 — purchased electricity tCO2e
+  transport   Float  // Scope 3 — transportation tCO2e
+  rawMaterials Float // Scope 3 — raw materials tCO2e
+  waste       Float  // Scope 3 — waste tCO2e
+  energy      Float  // MWh consumed
+  output      Float  // tonnes of cement produced
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, month])
+}
+
+model ProductionLine {
+  id         String @id @default(cuid())
+  companyId  String
+  name       String
+  sortOrder  Int    @default(0)
+
+  company  Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  readings LineReading[]
+}
+
+// Daily readings per line for the Production monitoring page.
+model LineReading {
+  id     String @id @default(cuid())
+  lineId String
+  date   String // "2026-11-14"
+  energy Float  // MWh
+  co2    Float  // tCO2e
+  output Float  // tonnes (0 for utilities)
+
+  line ProductionLine @relation(fields: [lineId], references: [id], onDelete: Cascade)
+
+  @@unique([lineId, date])
+}
+
+model Report {
+  id          String   @id @default(cuid())
+  companyId   String
+  createdById String
+  type        String   // footprint | energy | sustainability | compliance
+  periodStart String   // "2025-01"
+  periodEnd   String   // "2025-12"
+  scopes      String   // "1,2,3"
+  title       String
+  content     String   // JSON payload of the computed report
+  createdAt   DateTime @default(now())
+
+  company  Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdBy User   @relation(fields: [createdById], references: [id])
+}
+
+model UploadFile {
+  id        String   @id @default(cuid())
+  companyId String
+  userId    String
+  filename  String
+  fileType  String   // csv | xlsx | xls | pdf | json
+  sizeKb    Int
+  status    String   // processed | failed
+  rowsAdded Int      @default(0)
+  findings  String   @default("[]") // JSON array of validation findings
+  createdAt DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  companyId String
+  title     String
+  body      String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  companyId String
+  activity  String   // Data validation | Emissions calculated | Production data synced | Report generated | Efficiency alert | Data uploaded
+  details   String
+  status    String   // Completed | Alert
+  createdAt DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+}
+
+model Conversation {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages Message[]
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String
+  role           String   // user | assistant
+  content        String
+  model          String?
+  status         String   @default("complete") // pending | complete | failed
+  errorCode      String?
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+}
+
+model ApiRateLimit {
+  key         String   @id
+  windowStart DateTime
+  requestCount Int
+
+  @@index([windowStart])
+}
+
+// Landing-page early-access signups (public, pre-auth).
+model EarlyAccess {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  source    String   @default("landing-cta")
+  createdAt DateTime @default(now())
+}
+
+
+// Local-mode opaque sessions. Only SHA-256 token hashes are persisted.
+model LocalSession {
+  tokenHash         String   @id
+  userId            String
+  expiresAt         DateTime
+  absoluteExpiresAt DateTime
+  maxAge            Int
+  createdAt         DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}

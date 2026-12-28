@@ -273,7 +273,7 @@ export function AdminPage() {
                       <TableCell>
                         <div className="flex items-center gap-3">
                           <Avatar className="size-8">
-                            <AvatarFallback className="bg-forest-800 text-xs font-semibold text-cream">
+                            <AvatarFallback className="bg-forest-800 text-xs font-semibold text-[#f9f5ec]">
                               {initials(e.name)}
                             </AvatarFallback>
                           </Avatar>

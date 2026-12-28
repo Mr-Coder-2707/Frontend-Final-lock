@@ -5,6 +5,9 @@ import { SESSION_MAX_AGE, SESSION_MAX_AGE_REMEMBER } from "@/lib/auth/crypto";
 import { consumeRateLimit } from "@/lib/server/rate-limit";
 import { setSessionCookie } from "@/lib/auth/session-cookie";
 import { serializeSessionUser } from "@/lib/auth/session";
+import { isSameOriginMutation } from "@/lib/auth/csrf";
+import { getAuthModeStatus } from "@/lib/auth/mode";
+import { localLogin } from "@/lib/server/local-auth";
 import { executeLogin } from "@/lib/server/auth-login";
 import {
   accountAuthConfigurationError,
@@ -19,9 +22,14 @@ const loginSchema = z.object({
 });
 
 export async function POST(req: Request) {
+  if (!isSameOriginMutation(req)) return Response.json({ error: "FORBIDDEN_ORIGIN" }, { status: 403 });
   const parsed = loginSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "INVALID_REQUEST" }, { status: 400 });
   const body = parsed.data;
+
+  const authMode = getAuthModeStatus();
+  if (!authMode.mode) return Response.json({ error: authMode.error }, { status: 503 });
+  if (authMode.mode === "local") return localLogin(body.email.toLowerCase(), body.password, body.remember);
 
   const result = await executeLogin(body, {
     getConfigError: () => {

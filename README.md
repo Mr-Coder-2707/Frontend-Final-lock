@@ -58,6 +58,10 @@ pnpm build                 # Build for the Next.js server runtime
 
 Run `pnpm build` to create the production build. For a new Supabase database, apply the checked-in PostgreSQL migrations with `pnpm db:migrate:deploy` after setting `DATABASE_URL` and `DIRECT_URL`.
 
+### Local SQLite authentication
+
+For isolated development/testing without Supabase Auth, copy `.env.local.example` to `.env.local`, then run `npm install`, `npm run db:validate:local`, `npm run db:migrate:local`, and `npm run dev`. The local schema and data file are separate from PostgreSQL; details and account-linking behavior are in [docs/local-auth.md](docs/local-auth.md). Set `AUTH_MODE=supabase` (or remove `AUTH_MODE`) to keep the existing auth/database path.
+
 ## Deployment
 
 This project is not a static export: the request-time handlers under `src/app/api/` require a Next.js server runtime. Vercel should use the Next.js framework preset and no custom output directory. Follow [DEPLOYMENT.md](DEPLOYMENT.md) for exact import, build, environment, custom-domain, and limitation instructions.

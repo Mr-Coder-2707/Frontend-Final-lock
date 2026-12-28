@@ -1,3 +1,5 @@
+import { AuthModeConfigurationError } from "./mode.ts";
+
 export function createWithSession<TUser>(
   resolveUser: () => Promise<TUser | null>,
 ) {
@@ -8,6 +10,9 @@ export function createWithSession<TUser>(
     try {
       user = await resolveUser();
     } catch (error) {
+      if (error instanceof AuthModeConfigurationError) {
+        return Response.json({ error: error.code }, { status: 503 });
+      }
       console.error(
         "[api] session lookup failed:",
         error instanceof Error ? error.name : "unknown error",

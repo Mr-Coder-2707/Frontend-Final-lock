@@ -19,7 +19,7 @@ The root project is configured for the Next.js server runtime. The dynamic handl
 
 | Variable | Required for | Scope | Value |
 | --- | --- | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | Canonical and social metadata | Public, build time | `https://carbona.me` in Production |
+| `NEXT_PUBLIC_SITE_URL` | Canonical metadata and Auth callback origin | Public, build time | `http://localhost:3000` locally; `https://carbona.me` in Vercel Production |
 | `NEXT_PUBLIC_API_BASE_URL` | Live operational data from a compatible external API | Public, build time | Leave blank for showcase; otherwise provide the API origin |
 | `NEXT_PUBLIC_AI_API_BASE_URL` | Live chat and AI requests through a compatible external service | Public, build time | Leave blank until the AI service is available |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase Auth | Public, build time | Supabase project URL |
@@ -27,7 +27,7 @@ The root project is configured for the Next.js server runtime. The dynamic handl
 | `DATABASE_URL` | Prisma runtime queries | Server runtime, secret connection string | Supabase PostgreSQL pooler URL; use the transaction pooler and `pgbouncer=true` |
 | `DIRECT_URL` | Prisma migrations | Server-side build/CLI, secret connection string | Supabase direct PostgreSQL connection URL |
 | `AUTH_SECRET` | Signed application sessions | Server runtime, secret | Generate a random value with at least 32 characters |
-| `SUPABASE_SECRET_KEY` | Roll back an Auth signup if profile creation fails | Server runtime, secret | Supabase secret/service-role key; never prefix with `NEXT_PUBLIC_` |
+| `SUPABASE_SECRET_KEY` | Roll back failed Auth signup/profile creation and apply a verified password reset | Server runtime, secret | Existing Supabase secret/service-role key; never prefix with `NEXT_PUBLIC_` |
 | `GEMINI_API_KEY` | Bundled server-side Gemini integration | Server runtime, secret | Supply manually only if enabling this integration |
 | `GEMINI_MODEL` | Gemini model selection | Server runtime, non-secret | Optional; defaults to `gemini-2.5-flash` |
 | `GEMINI_TEMPERATURE` | Gemini sampling | Server runtime, non-secret | Optional; defaults to `0.2` |
@@ -41,11 +41,15 @@ The browser-only showcase does not require these account or external API variabl
 
 Production account registration and login use Supabase Auth, with CARBONA company and user profiles stored in PostgreSQL. Row-level security is enabled on application tables, with no direct browser data policies; app access goes through the server-side Prisma connection. Before enabling accounts:
 
-1. Create a Supabase project intended for CARBONA and configure its Auth email provider.
-2. Set the project **Site URL** to `https://carbona.me`, allow the production and Vercel preview redirect URLs, and configure email delivery. Email confirmation remains enabled when Supabase requires it.
-3. Configure `DATABASE_URL` with the Supabase transaction-pooler connection string and `DIRECT_URL` with the direct database connection. Preserve the supplied query parameters and keep both credentials private.
-4. Apply the PostgreSQL baseline once to the new database with `pnpm db:migrate:deploy` from a trusted local environment configured with both URLs. Do not run this against a database containing unrelated tables or data.
-5. Add all account environment variables above to the Vercel Production environment, then trigger a new build.
+1. Use the existing CARBONA Supabase project and configure its Auth email provider. Keep email confirmation enabled.
+2. Set `NEXT_PUBLIC_SITE_URL=http://localhost:3000` in local `.env.local`, and set `NEXT_PUBLIC_SITE_URL=https://carbona.me` in Vercel Production. The source has safe runtime defaults for these origins, but explicit values are required for predictable redirects.
+3. Set the Supabase project **Site URL** to `https://carbona.me`. Add `https://carbona.me/api/auth/callback` and `http://localhost:3000/api/auth/callback` to the Auth redirect allowlist. Add only preview origins intentionally used for Auth.
+4. Update the Supabase confirmation email template to link directly to the server callback with its token hash. In an HTML `href`, append `&amp;token_hash={{ .TokenHash }}&amp;type=signup` to `{{ .RedirectTo }}` for signup confirmation. For password recovery, append `&amp;token_hash={{ .TokenHash }}&amp;type=recovery`. Do not use a URL fragment or pass arbitrary `next` destinations; the callback accepts only `en` or `ar` and redirects to fixed app routes.
+5. Configure `DATABASE_URL` with the existing Supabase transaction-pooler connection string and `DIRECT_URL` with the direct database connection. Preserve supplied query parameters and keep both credentials private.
+6. Review the existing database and migration history before applying any migration. Do not run migrations against a database containing unrelated tables or data.
+7. Add the required account environment variables above to the Vercel Production environment, then trigger a new build after review.
+
+The required existing variable names are `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`, and `NEXT_PUBLIC_SITE_URL`. Set `NEXT_PUBLIC_SITE_URL=http://localhost:3000` in local `.env.local` and `NEXT_PUBLIC_SITE_URL=https://carbona.me` in Vercel Production. Copy no secret values into source control or deployment notes.
 
 The former SQLite migration files are retained under `prisma/sqlite-migrations/` for reference and are not applied by Prisma. Existing SQLite data is not automatically copied to Supabase. Operational integrations, persistent file storage, live AI, and payment processing still need their own compatible services.
 

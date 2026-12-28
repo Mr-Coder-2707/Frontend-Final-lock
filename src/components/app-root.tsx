@@ -61,6 +61,10 @@ const AiAssistantPage = dynamic(
   () => import("@/components/app/ai-assistant-page").then((m) => ({ default: m.AiAssistantPage })),
   { ssr: false, loading: () => <RouteFallback /> },
 );
+const HardwareConnectPage = dynamic(
+  () => import("@/components/app/hardware-connect-page").then((m) => ({ default: m.HardwareConnectPage })),
+  { ssr: false, loading: () => <RouteFallback /> },
+);
 const AdminPage = dynamic(
   () => import("@/components/app/admin-page").then((m) => ({ default: m.AdminPage })),
   { ssr: false, loading: () => <RouteFallback /> },
@@ -84,7 +88,7 @@ const CheckoutPage = dynamic(
   { ssr: false, loading: () => <RouteFallback /> },
 );
 
-const AUTH_ROUTES = ["/login", "/register/type", "/register/company", "/register/employee", "/forgot-password"];
+const AUTH_ROUTES = ["/login", "/register/type", "/register/company", "/register/employee", "/forgot-password", "/reset-password"];
 
 const APP_ROUTES: Record<string, () => React.ReactNode> = {
   "/dashboard": () => <DashboardPage />,
@@ -93,6 +97,7 @@ const APP_ROUTES: Record<string, () => React.ReactNode> = {
   "/production": () => <ProductionPage />,
   "/reports": () => <ReportsPage />,
   "/ai-assistant": () => <AiAssistantPage />,
+  "/hardware-connect": () => <HardwareConnectPage />,
   "/settings": () => <SettingsPage />,
   "/subscription": () => <SubscriptionPages />,
 };

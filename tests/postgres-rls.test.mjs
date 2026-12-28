@@ -1,15 +1,16 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const schema = await readFile(path.join(root, "prisma", "schema.prisma"), "utf8");
-const migration = await readFile(
-  path.join(root, "prisma", "migrations", "20261211000000_enable_row_level_security", "migration.sql"),
-  "utf8",
-);
+const migrationDirectory = path.join(root, "prisma", "migrations");
+const migrationFiles = await Promise.all((await readdir(migrationDirectory, { withFileTypes: true }))
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => readFile(path.join(migrationDirectory, entry.name, "migration.sql"), "utf8")));
+const migration = migrationFiles.join("\n");
 
 test("all Prisma tables and migration metadata deny direct public access by default", () => {
   const models = [...schema.matchAll(/^model\s+(\w+)\s*\{/gm)].map(([, name]) => name);

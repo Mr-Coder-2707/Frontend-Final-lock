@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useTheme } from "next-themes";
+import { setThemeWithInkWipe } from "@/lib/theme-wipe";
 import { Building2, Camera, Loader2, Monitor, Moon, Sun, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/primitives";
@@ -408,7 +409,7 @@ export function SettingsPage() {
                       <button
                         key={o.value}
                         type="button"
-                        onClick={() => setTheme(o.value)}
+                        onClick={(e) => setThemeWithInkWipe(o.value, setTheme, e)}
                         aria-pressed={theme === o.value}
                         className={cn(
                           "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm transition-colors",

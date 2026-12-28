@@ -36,6 +36,46 @@ model Company {
   activityLogs   ActivityLog[]
   subscription  Subscription?
   subscriptionEvents SubscriptionEvent[]
+  devices         Device[]
+}
+
+model Device {
+  id           String   @id @default(cuid())
+  companyId    String
+  deviceId     String
+  name         String
+  deviceType   String   @default("ESP32 Smart Carbon Monitoring Box")
+  facility     String
+  tokenHash    String
+  config       String   @default("{}")
+  lastSeenAt   DateTime?
+  createdAt    DateTime @default(now())
+
+  company  Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  readings DeviceReading[]
+
+  @@unique([companyId, deviceId])
+  @@index([companyId, lastSeenAt])
+}
+
+model DeviceReading {
+  id          String   @id @default(cuid())
+  deviceId    String
+  timestamp   DateTime
+  voltage     Float?
+  current     Float?
+  power       Float?
+  energyKwh   Float?
+  temperature Float?
+  humidity    Float?
+  occupancy   Boolean?
+  lightLevel  Float?
+  createdAt   DateTime @default(now())
+
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@unique([deviceId, timestamp])
+  @@index([deviceId, timestamp])
 }
 
 model Subscription {

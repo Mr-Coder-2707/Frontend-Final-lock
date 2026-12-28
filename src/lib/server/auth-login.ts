@@ -19,7 +19,7 @@ export type LoginDeps<TUser extends LoginUserRecord, TSessionUser> = {
   signInWithSupabase: (
     email: string,
     password: string,
-  ) => Promise<{ user: { id: string } | null; error: { code?: string; status?: number } | null }>;
+  ) => Promise<{ user: { id: string; email_confirmed_at?: string | null } | null; error: { code?: string; status?: number } | null }>;
   findUserByAuthId: (authUserId: string) => Promise<TUser | null>;
   serializeUser: (user: TUser) => TSessionUser;
   setSessionCookie: (user: TSessionUser, maxAge: number) => Promise<void>;
@@ -30,6 +30,11 @@ export type LoginDeps<TUser extends LoginUserRecord, TSessionUser> = {
 export type LoginResult<TSessionUser> =
   | { status: 200; body: TSessionUser }
   | { status: 401 | 403 | 429 | 503; body: { error: string; missing?: string[] } };
+
+function logForbiddenLogin(stage: "supabase_auth" | "local_profile", reason: string) {
+  if (process.env.NODE_ENV !== "development") return;
+  console.warn("[auth/login] development 403 diagnostic", { stage, reason });
+}
 
 /**
  * Authenticates a user via Supabase Auth and maps the verified identity
@@ -59,7 +64,7 @@ export async function executeLogin<TUser extends LoginUserRecord, TSessionUser>(
     return { status: 503, body: { error: "DATABASE_UNAVAILABLE" } };
   }
 
-  let authResult: { user: { id: string } | null; error: { code?: string; status?: number } | null };
+  let authResult: { user: { id: string; email_confirmed_at?: string | null } | null; error: { code?: string; status?: number } | null };
   try {
     authResult = await deps.signInWithSupabase(email, input.password);
   } catch (error) {
@@ -72,10 +77,14 @@ export async function executeLogin<TUser extends LoginUserRecord, TSessionUser>(
 
   if (authResult.error) {
     const failure = mapSupabaseAuthError(authResult.error);
+    if (failure.status === 403) logForbiddenLogin("supabase_auth", failure.code);
     return { status: failure.status as 401 | 403 | 429 | 503, body: { error: failure.code } };
   }
   if (!authResult.user) {
     return { status: 401, body: { error: "INVALID_CREDENTIALS" } };
+  }
+  if (!authResult.user.email_confirmed_at) {
+    return { status: 403, body: { error: "EMAIL_NOT_CONFIRMED" } };
   }
 
   let user: TUser | null;
@@ -90,10 +99,13 @@ export async function executeLogin<TUser extends LoginUserRecord, TSessionUser>(
   }
 
   if (!user) {
+    logForbiddenLogin("local_profile", "ACCOUNT_PROFILE_NOT_FOUND");
     return { status: 403, body: { error: "ACCOUNT_PROFILE_NOT_FOUND" } };
   }
-  if (user.status === "INACTIVE") {
-    return { status: 403, body: { error: "ACCOUNT_INACTIVE" } };
+  if (user.status !== "ACTIVE") {
+    const code = user.status === "PENDING" ? "ACCOUNT_PENDING" : "ACCOUNT_INACTIVE";
+    logForbiddenLogin("local_profile", code);
+    return { status: 403, body: { error: code } };
   }
 
   const maxAge = input.remember ? deps.maxAgeRemember : deps.maxAgeDefault;

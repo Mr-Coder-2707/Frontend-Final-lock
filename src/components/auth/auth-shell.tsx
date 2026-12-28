@@ -68,25 +68,25 @@ export function AuthShell({
           <Logo tone="light" />
         </div>
         <div className="flex flex-1 flex-col justify-center px-10 py-10 xl:px-14">
-          <h1 className="display text-4xl font-semibold leading-tight text-cream xl:text-5xl">
+          <h1 className="display text-4xl font-semibold leading-tight text-[#f9f5ec] xl:text-5xl">
             {brandLines.map((line, i) => (
               <span key={i} className="block">
                 {line}
               </span>
             ))}
           </h1>
-          <p className="mt-4 text-cream/70">{t("auth.brand.subtitle")}</p>
-          <ul className="mt-10 divide-y divide-cream/10 border-y border-cream/10">
+          <p className="mt-4 text-[#f9f5ec]/70">{t("auth.brand.subtitle")}</p>
+          <ul className="mt-10 divide-y divide-[#f9f5ec]/15 border-y border-[#f9f5ec]/15">
             {BRAND_POINT_ICONS.map((Icon, i) => (
               <li key={i} className="flex items-center gap-4 py-4">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-forest-800">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#f9f5ec]/12 text-[#aeedd2]">
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
                 <span className="flex flex-col">
-                  <span className="font-medium text-cream">
+                  <span className="font-medium text-[#f9f5ec]">
                     {t(`auth.brand.points.${i}.title`)}
                   </span>
-                  <span className="text-sm text-cream/60">
+                  <span className="text-sm text-[#f9f5ec]/60">
                     {t(`auth.brand.points.${i}.desc`)}
                   </span>
                 </span>

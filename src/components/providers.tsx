@@ -9,6 +9,10 @@ import type { SupportedLocale } from "@/lib/i18n/locales";
 import { RouterSync } from "@/lib/router";
 import { rehydrateSkinStore, useSkinStore } from "@/store/skin";
 import { useSession } from "@/store/session";
+import { BootScript } from "@/components/shared/boot-script";
+import { initInkWipe } from "@/lib/theme-wipe";
+
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("theme")||"light";var d=document.documentElement;d.classList.remove("light","dark");d.classList.add(t);d.style.colorScheme=t==="dark"?"dark":"light";}catch(e){}})();`;
 
 /**
  * Applies the active theme skin to <html> and hydrates the persisted
@@ -21,6 +25,7 @@ function SkinApplier() {
 
   useEffect(() => {
     void rehydrateSkinStore();
+    initInkWipe();
   }, []);
 
   useEffect(() => {
@@ -64,7 +69,14 @@ export function Providers({
   return (
     <QueryClientProvider client={queryClient}>
       <SessionCacheReset />
-      <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
+      <BootScript id="carbona-theme-init" code={THEME_INIT_SCRIPT} />
+      <ThemeProvider
+        attribute="class"
+        defaultTheme="light"
+        enableSystem={false}
+        disableTransitionOnChange
+        scriptProps={{ type: "application/json" }}
+      >
         <SkinApplier />
         <RouterSync initialLocale={initialLocale} />
         <I18nProvider initialLocale={initialLocale}>{children}</I18nProvider>

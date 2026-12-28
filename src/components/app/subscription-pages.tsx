@@ -71,7 +71,7 @@ export function PricingPage() {
 
       <div className="shell py-12 sm:py-16">
         <div className="mx-auto max-w-3xl text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-forest-700/20 bg-forest-700/8 px-3 py-1 text-xs font-semibold text-forest-800">
+          <span className="inline-flex items-center gap-2 rounded-full border border-forest-700/20 bg-forest-700/8 px-3 py-1 text-xs font-semibold text-forest-800 dark:border-emerald-700/40 dark:bg-emerald-950/50 dark:text-emerald-300">
             <Sparkles className="size-3.5" />
             {t("subscription.eyebrow")}
           </span>
@@ -96,7 +96,9 @@ export function PricingPage() {
                 onClick={() => setInterval(value)}
                 className={cn(
                   "rounded-full px-4 py-2 text-sm font-semibold transition",
-                  interval === value ? "bg-forest-800 text-cream shadow-sm" : "text-muted-foreground",
+                  interval === value
+                    ? "bg-forest-800 text-[#f9f5ec] shadow-sm dark:bg-primary dark:text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 {value === "monthly" ? t("subscription.monthly") : t("subscription.yearly")}
@@ -120,7 +122,7 @@ export function PricingPage() {
                 )}
               >
                 {featured ? (
-                  <span className="absolute -top-3 start-6 rounded-full bg-forest-800 px-3 py-1 text-xs font-semibold text-cream">
+                  <span className="absolute -top-3 start-6 rounded-full bg-forest-800 px-3 py-1 text-xs font-semibold text-[#f9f5ec] dark:bg-primary dark:text-primary-foreground">
                     {t("subscription.recommended")}
                   </span>
                 ) : null}
@@ -143,7 +145,7 @@ export function PricingPage() {
                 <ul className="mt-5 space-y-2.5">
                   {plan.features[lang].map((feature) => (
                     <li key={feature} className="flex items-start gap-2 text-sm">
-                      <Check className="mt-0.5 size-4 shrink-0 text-forest-700" />
+                      <Check className="mt-0.5 size-4 shrink-0 text-forest-700 dark:text-emerald-400" />
                       <span>{feature}</span>
                     </li>
                   ))}
@@ -189,7 +191,7 @@ export function PricingPage() {
               <span className="text-muted-foreground">{index === 0 ? t("subscription.compareDashboard") : index === 1 ? t("subscription.compareRecords") : index === 2 ? t("subscription.compareProduction") : index === 3 ? t("subscription.compareReports") : t("subscription.compareAi")}</span>
               {SUBSCRIPTION_PLANS.map((plan) => (
                 <span key={plan.id} className={cn("sm:text-center", plan.id === "enterprise" ? "hidden sm:block" : "")}>
-                  <Check className="mx-auto size-4 text-forest-700" />
+                  <Check className="mx-auto size-4 text-forest-700 dark:text-emerald-400" />
                 </span>
               ))}
             </div>
@@ -275,7 +277,7 @@ export function SubscriptionManagementPage() {
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-forest-700">{t("subscription.managementEyebrow")}</p>
+          <p className="text-sm font-medium text-forest-700 dark:text-emerald-400">{t("subscription.managementEyebrow")}</p>
           <h1 className="mt-1 text-3xl font-semibold">{t("subscription.managementTitle")}</h1>
         </div>
         <Button variant="outline" onClick={() => navigate("/pricing")}>{t("subscription.viewPlans")}</Button>
@@ -294,7 +296,7 @@ export function SubscriptionManagementPage() {
                   <p className="text-sm text-muted-foreground">{t("subscription.currentPlan")}</p>
                   <h2 className="mt-1 text-2xl font-semibold">{plan.name[lang]}</h2>
                 </div>
-                <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700">
+                <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                   {t("subscription.activeStatus")}
                 </span>
               </div>

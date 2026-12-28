@@ -248,6 +248,7 @@ export type LoginRequest = {
   role?: "admin" | "employee";
 };
 export type RegisterCompanyRequest = {
+  locale?: "en" | "ar";
   company: {
     name: string;
     industry: string;
@@ -260,6 +261,7 @@ export type RegisterCompanyRequest = {
   admin: { name: string; email: string; password: string };
 };
 export type RegisterEmployeeRequest = {
+  locale?: "en" | "ar";
   code: string;
   name: string;
   email: string;

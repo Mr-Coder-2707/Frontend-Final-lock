@@ -38,6 +38,7 @@ const KNOWN_UNPREFIXED_EXACT = new Set([
   "/register/company",
   "/register/employee",
   "/forgot-password",
+  "/reset-password",
   "/dashboard",
   "/admin/employees",
   "/records",

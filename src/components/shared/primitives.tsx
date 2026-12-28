@@ -55,32 +55,45 @@ export function KpiCard({
   const deltaUp = (delta?.value ?? 0) > 0;
   const deltaGood = deltaGoodWhenDown ? !deltaUp : deltaUp;
   return (
-    <div className={cn("rounded-2xl border border-border/80 bg-card p-4 shadow-[0_4px_16px_-2px_rgba(15,61,46,0.04)] md:p-6", className)}>
-      <div className="flex items-start gap-4">
-        <IconCircle>{icon}</IconCircle>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-muted-foreground">{label}</p>
-          <p className="mt-1 flex items-baseline gap-1.5">
-            <span className="display text-[26px] font-bold leading-none tracking-tight text-foreground tabular-nums">
-              {value}
-            </span>
-            {unit && <span className="text-xs font-medium text-muted-foreground">{unit}</span>}
-          </p>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-            {delta && (
-              <span
-                className={cn(
-                  "inline-flex items-center gap-0.5 font-semibold tabular-nums",
-                  deltaGood ? "text-forest-600 dark:text-emerald-400" : "text-destructive",
-                )}
-              >
-                {deltaUp ? "▲" : "▼"} {Math.abs(delta.value)}%
-              </span>
-            )}
-            {sub && <span className="text-muted-foreground">{sub}</span>}
-          </div>
-        </div>
+    <div
+      className={cn(
+        "flex h-full min-w-0 flex-col rounded-2xl border border-border/80 bg-card p-4 shadow-[0_2px_10px_-2px_rgba(15,61,46,0.05)] transition-colors hover:border-border",
+        className,
+      )}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <p className="min-w-0 text-[13px] font-medium leading-snug text-muted-foreground">
+          {label}
+        </p>
+        <IconCircle className="size-8 shrink-0 [&_svg]:size-4">{icon}</IconCircle>
       </div>
+
+      <p className="mt-3 flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+        <span className="display text-[24px] font-bold leading-none tracking-tight text-foreground tabular-nums xl:text-[26px]">
+          {value}
+        </span>
+        {unit && (
+          <span className="whitespace-nowrap text-xs font-medium text-muted-foreground">
+            {unit}
+          </span>
+        )}
+      </p>
+
+      {(delta || sub) && (
+        <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-2.5 text-[11px] leading-snug">
+          {delta && (
+            <span
+              className={cn(
+                "inline-flex items-center gap-0.5 whitespace-nowrap font-semibold tabular-nums",
+                deltaGood ? "text-forest-600 dark:text-emerald-400" : "text-destructive",
+              )}
+            >
+              {deltaUp ? "▲" : "▼"} {Math.abs(delta.value)}%
+            </span>
+          )}
+          {sub && <span className="min-w-0 text-muted-foreground">{sub}</span>}
+        </div>
+      )}
     </div>
   );
 }

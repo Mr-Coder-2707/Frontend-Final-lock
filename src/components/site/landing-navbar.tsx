@@ -120,7 +120,7 @@ export function LandingNavbar() {
             <SheetTrigger asChild>
               <Button
                 aria-label={t("landing.nav.menu")}
-                className="rounded-lg bg-forest-900 p-2.5 text-cream hover:bg-forest-800 lg:hidden"
+                className="rounded-lg bg-forest-900 p-2.5 text-[#f9f5ec] hover:bg-forest-800 lg:hidden"
               >
                 <Menu className="size-5" aria-hidden="true" />
               </Button>

@@ -2,7 +2,7 @@ import crypto from "crypto";
 
 /**
  * Self-contained auth primitives (no external deps):
- * - scrypt password hashing with per-user salt
+ * - Argon2id password hashing (with legacy scrypt verification)
  * - HMAC-SHA256 signed session tokens (JWT-style, HS256)
  */
 
@@ -15,13 +15,56 @@ function authSecret(): string {
   return "local-development-only-secret-change-before-deployment";
 }
 
-export function hashPassword(password: string): string {
-  const salt = crypto.randomBytes(16).toString("hex");
-  const hash = crypto.scryptSync(password, salt, 64).toString("hex");
-  return `scrypt$${salt}$${hash}`;
+const ARGON_MEMORY_KIB = 19_456;
+const ARGON_PASSES = 2;
+const ARGON_PARALLELISM = 1;
+const ARGON_TAG_BYTES = 32;
+
+export async function hashPassword(password: string): Promise<string> {
+  const salt = crypto.randomBytes(16);
+  const derived = await new Promise<Buffer>((resolve, reject) => {
+    crypto.argon2("argon2id", {
+      message: Buffer.from(password, "utf8"),
+      nonce: salt,
+      parallelism: ARGON_PARALLELISM,
+      tagLength: ARGON_TAG_BYTES,
+      memory: ARGON_MEMORY_KIB,
+      passes: ARGON_PASSES,
+    }, (error, key) => error ? reject(error) : resolve(key));
+  });
+  return `$argon2id$v=19$m=${ARGON_MEMORY_KIB},t=${ARGON_PASSES},p=${ARGON_PARALLELISM}$${salt.toString("base64url")}$${derived.toString("base64url")}`;
 }
 
-export function verifyPassword(password: string, stored: string): boolean {
+export async function verifyPassword(password: string, stored: string): Promise<boolean> {
+  if (stored.startsWith("$argon2id$")) {
+    try {
+      const match = /^\$argon2id\$v=19\$m=19456,t=2,p=1\$([A-Za-z0-9_-]+)\$([A-Za-z0-9_-]+)$/.exec(stored);
+      if (!match) return false;
+      const salt = Buffer.from(match[1], "base64url");
+      const expected = Buffer.from(match[2], "base64url");
+      if (salt.length !== 16 || expected.length !== ARGON_TAG_BYTES) return false;
+      const candidate = await new Promise<Buffer>((resolve, reject) => {
+        crypto.argon2("argon2id", {
+          message: Buffer.from(password, "utf8"),
+          nonce: salt,
+          parallelism: ARGON_PARALLELISM,
+          tagLength: ARGON_TAG_BYTES,
+          memory: ARGON_MEMORY_KIB,
+          passes: ARGON_PASSES,
+        }, (error, key) => error ? reject(error) : resolve(key));
+      });
+      return candidate.length === expected.length && crypto.timingSafeEqual(candidate, expected);
+    } catch {
+      return false;
+    }
+  }
+
+  // Existing local SQLite databases used the previous scrypt encoding. Keep
+  // verification support so local migrations do not lock those users out.
+  return stored.startsWith("scrypt$") && verifyLegacyScryptPassword(password, stored);
+}
+
+function verifyLegacyScryptPassword(password: string, stored: string): boolean {
   try {
     const [, salt, hash] = stored.split("$");
     if (!salt || !hash) return false;

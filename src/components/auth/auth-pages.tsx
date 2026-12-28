@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/select";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { FieldError, PasswordInput, isValidEmail } from "@/components/auth/auth-fields";
+import { SlingshotPasswordField } from "@/components/auth/slingshot-password-field";
 
 // Option counts come from the canonical dictionary so selects always match it.
 const INDUSTRY_OPTIONS = en.auth.registerCompany.industries;
@@ -74,7 +75,16 @@ function LoginPage() {
   const [pending, setPending] = React.useState(false);
   const [fieldErrors, setFieldErrors] = React.useState<{ email?: string; password?: string }>({});
   const [formError, setFormError] = React.useState<string | null>(null);
+  const [flingTrigger, setFlingTrigger] = React.useState(0);
+  const [sealTrigger, setSealTrigger] = React.useState(0);
   const busy = pending;
+  const status = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("auth");
+  const noticeKey = status === "confirmed" ? "auth.login.emailConfirmed"
+    : status === "pending" ? "auth.login.accountPending"
+      : status === "invalid" ? "auth.login.confirmationFailed"
+        : status === "unavailable" ? "common.serviceUnavailable"
+          : status === "reset-complete" ? "auth.login.resetComplete" : null;
+  const notice = noticeKey ? t(noticeKey) : null;
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -91,11 +101,13 @@ function LoginPage() {
     try {
       const user = await authApi.login({ email: email.trim(), password, remember });
       const target = sanitizeRedirectPath(redirectAfterLogin);
+      setSealTrigger((c) => c + 1);
       setRedirectAfterLogin(null);
       setUser(user);
-      navigate(target);
+      window.setTimeout(() => navigate(target), 1250);
     } catch (err) {
       if (err instanceof ApiError && err.code === "INVALID_CREDENTIALS") {
+        setFlingTrigger((c) => c + 1);
         setFormError(t("auth.login.invalidCredentials"));
       } else if (err instanceof ApiError && err.code === "ACCOUNT_INACTIVE") {
         setFormError(t("auth.login.accountInactive"));
@@ -103,6 +115,8 @@ function LoginPage() {
         setFormError(t("auth.login.profileNotFound"));
       } else if (err instanceof ApiError && err.code === "EMAIL_NOT_CONFIRMED") {
         setFormError(t("auth.login.emailNotConfirmed"));
+      } else if (err instanceof ApiError && err.code === "ACCOUNT_PENDING") {
+        setFormError(t("auth.login.accountPending"));
       } else if (err instanceof ApiError && err.code === "RATE_LIMITED") {
         setFormError(t("common.rateLimited"));
       } else if (isServiceUnavailable(err)) {
@@ -117,6 +131,7 @@ function LoginPage() {
   return (
     <AuthShell>
       <AuthHeader titleKey="auth.login.welcome" subtitleKey="auth.login.subtitle" />
+      {notice && <p role="status" className="mb-4 rounded-lg border border-forest-700/20 bg-forest-700/5 px-3 py-2.5 text-sm text-forest-800 dark:border-emerald-700/40 dark:bg-emerald-950/50 dark:text-emerald-200">{notice}</p>}
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="login-email">{t("auth.login.email")}</Label>
@@ -135,13 +150,16 @@ function LoginPage() {
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="login-password">{t("auth.login.password")}</Label>
-          <PasswordInput
+          <SlingshotPasswordField
             id="login-password"
+            mode="login"
             value={password}
             onChange={setPassword}
             autoComplete="current-password"
             invalid={Boolean(fieldErrors.password)}
             describedBy={fieldErrors.password ? "login-password-error" : undefined}
+            flingTrigger={flingTrigger}
+            sealTrigger={sealTrigger}
           />
           <FieldError id="login-password-error" message={fieldErrors.password} />
         </div>
@@ -160,7 +178,7 @@ function LoginPage() {
           <button
             type="button"
             onClick={() => navigate("/forgot-password")}
-            className="text-sm font-medium text-forest-700 underline-offset-4 transition-colors hover:underline hover:text-forest-600"
+            className="text-sm font-medium text-forest-700 underline-offset-4 transition-colors hover:underline hover:text-forest-600 dark:text-emerald-400 dark:hover:text-emerald-300"
           >
             {t("auth.login.forgot")}
           </button>
@@ -175,7 +193,7 @@ function LoginPage() {
           <button
             type="button"
             onClick={() => navigate("/register/type")}
-            className="font-semibold text-forest-700 underline-offset-4 transition-colors hover:underline hover:text-forest-600"
+            className="font-semibold text-forest-700 underline-offset-4 transition-colors hover:underline hover:text-forest-600 dark:text-emerald-400 dark:hover:text-emerald-300"
           >
             {t("auth.login.createAccount")}
           </button>
@@ -201,7 +219,7 @@ function RegisterTypePage() {
       <div className="grid gap-4 sm:grid-cols-2">
         {options.map((option) => (
           <div key={option.key} className="flex flex-col rounded-xl border bg-card p-5">
-            <span className="flex size-11 items-center justify-center rounded-full bg-accent text-forest-800">
+            <span className="flex size-11 items-center justify-center rounded-full bg-accent text-forest-800 dark:text-emerald-300">
               <option.icon className="size-5" aria-hidden="true" />
             </span>
             <h3 className="mt-4 font-semibold text-foreground">
@@ -213,7 +231,7 @@ function RegisterTypePage() {
             <ul className="mt-4 flex flex-1 flex-col gap-2">
               {[0, 1, 2].map((i) => (
                 <li key={i} className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <Check className="size-3.5 shrink-0 text-forest-600" aria-hidden="true" />
+                  <Check className="size-3.5 shrink-0 text-forest-600 dark:text-emerald-400" aria-hidden="true" />
                   {t(`auth.registerType.${option.key}.points.${i}`)}
                 </li>
               ))}
@@ -262,8 +280,8 @@ function Stepper({ current, labels }: { current: 1 | 2 | 3; labels: string[] }) 
               aria-current={active ? "step" : undefined}
               className={cn(
                 "flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold",
-                done && "border-forest-700 bg-forest-700 text-cream",
-                active && "border-forest-700 text-forest-700",
+                done && "border-forest-700 bg-forest-700 text-[#f9f5ec]",
+                active && "border-forest-700 text-forest-700 dark:border-emerald-500 dark:text-emerald-400",
                 !done && !active && "border-border text-muted-foreground",
               )}
             >
@@ -288,7 +306,7 @@ function Stepper({ current, labels }: { current: 1 | 2 | 3; labels: string[] }) 
 }
 
 function RegisterCompanyPage() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const setSessionUser = useSession((s) => s.setUser);
   const [step, setStep] = React.useState<1 | 2 | 3>(1);
   const [company, setCompany] = React.useState<CompanyDraft>({
@@ -305,6 +323,8 @@ function RegisterCompanyPage() {
   const [formError, setFormError] = React.useState<string | null>(null);
   const [pending, setPending] = React.useState(false);
   const [registrationResult, setRegistrationResult] = React.useState<RegistrationResult | null>(null);
+  const [passwordFling, setPasswordFling] = React.useState(0);
+  const [passwordSeal, setPasswordSeal] = React.useState(0);
 
   const progressLabels = [0, 1, 2].map((i) => t(`auth.registerCompany.progress.${i}`));
 
@@ -322,6 +342,9 @@ function RegisterCompanyPage() {
     setFormError(null);
     const next: Record<string, string> = {};
     if (!company.name.trim()) next.name = t("common.required");
+    else if (company.name.trim().length > 120) {
+      next.name = t("auth.registerCompany.companyNameTooLong");
+    }
     if (!company.industry) next.industry = t("common.required");
     if (!company.location.trim()) next.location = t("common.required");
     if (!company.size) next.size = t("common.required");
@@ -347,7 +370,10 @@ function RegisterCompanyPage() {
     if (!admin.email.trim()) next.adminEmail = t("common.required");
     else if (!isValidEmail(admin.email)) next.adminEmail = t("common.invalidEmail");
     if (!admin.password) next.adminPassword = t("common.required");
-    else if (admin.password.length < 12) next.adminPassword = t("common.weakPassword");
+    else if (admin.password.length < 12) {
+      next.adminPassword = t("common.weakPassword");
+      setPasswordFling((c) => c + 1);
+    }
     if (!admin.confirm) next.adminConfirm = t("common.required");
     else if (admin.confirm !== admin.password) next.adminConfirm = t("auth.registerCompany.step2.mismatch");
     setFieldErrors(next);
@@ -356,6 +382,7 @@ function RegisterCompanyPage() {
     setPending(true);
     authApi
       .registerCompany({
+        locale: lang,
         company: {
           name: company.name.trim(),
           industry: company.industry,
@@ -370,7 +397,8 @@ function RegisterCompanyPage() {
       .then((result) => {
         setRegistrationResult(result);
         setFieldErrors({});
-        setStep(3);
+        setPasswordSeal((c) => c + 1);
+        window.setTimeout(() => setStep(3), 1250);
       })
       .catch((err: unknown) => {
         const code = err instanceof ApiError ? err.code : "";
@@ -383,6 +411,7 @@ function RegisterCompanyPage() {
           setFieldErrors({ taxRegistration: t("auth.registerCompany.taxRegistrationTaken") });
           setStep(1);
         } else if (code === "WEAK_PASSWORD") {
+          setPasswordFling((c) => c + 1);
           setFieldErrors({ adminPassword: t("common.weakPassword") });
         } else if (isServiceUnavailable(err)) {
           setFormError(t("common.serviceUnavailable"));
@@ -398,7 +427,7 @@ function RegisterCompanyPage() {
       <AuthShell>
         <Stepper current={3} labels={progressLabels} />
         <div className="flex flex-col items-center text-center">
-          <span className="flex size-14 items-center justify-center rounded-full bg-accent text-forest-700">
+          <span className="flex size-14 items-center justify-center rounded-full bg-accent text-forest-700 dark:text-emerald-300">
             <Check className="size-7" aria-hidden="true" />
           </span>
           <h3 className="display mt-5 text-2xl font-semibold text-foreground">
@@ -441,10 +470,14 @@ function RegisterCompanyPage() {
               id="company-name"
               value={company.name}
               onChange={(e) => setCompany((c) => ({ ...c, name: e.target.value }))}
+              maxLength={120}
               className="h-11"
               aria-invalid={Boolean(fieldErrors.name) || undefined}
-              aria-describedby={fieldErrors.name ? "company-name-error" : undefined}
+              aria-describedby={fieldErrors.name ? "company-name-hint company-name-error" : "company-name-hint"}
             />
+            <p id="company-name-hint" className="text-xs text-muted-foreground">
+              {t("auth.registerCompany.companyNameLimit")}
+            </p>
             <FieldError id="company-name-error" message={fieldErrors.name} />
           </div>
           <div className="flex flex-col gap-1.5">
@@ -590,17 +623,16 @@ function RegisterCompanyPage() {
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="admin-password">{t("auth.registerCompany.step2.password")}</Label>
-            <PasswordInput
+            <SlingshotPasswordField
               id="admin-password"
               value={admin.password}
               onChange={(value) => setAdmin((a) => ({ ...a, password: value }))}
               autoComplete="new-password"
               invalid={Boolean(fieldErrors.adminPassword)}
-              describedBy={fieldErrors.adminPassword ? "admin-password-error" : "admin-password-hint"}
+              describedBy={fieldErrors.adminPassword ? "admin-password-error" : undefined}
+              flingTrigger={passwordFling}
+              sealTrigger={passwordSeal}
             />
-            <p id="admin-password-hint" className="text-xs text-muted-foreground">
-              {t("auth.registerCompany.step2.passwordHint")}
-            </p>
             <FieldError id="admin-password-error" message={fieldErrors.adminPassword} />
           </div>
           <div className="flex flex-col gap-1.5">
@@ -645,7 +677,7 @@ function RegisterCompanyPage() {
 // /register/employee
 // ---------------------------------------------------------------------------
 function RegisterEmployeePage() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const setUser = useSession((s) => s.setUser);
   const [code, setCode] = React.useState("");
   const [name, setName] = React.useState("");
@@ -656,6 +688,8 @@ function RegisterEmployeePage() {
   const [formError, setFormError] = React.useState<string | null>(null);
   const [pending, setPending] = React.useState(false);
   const [confirmationEmail, setConfirmationEmail] = React.useState<string | null>(null);
+  const [passwordFling, setPasswordFling] = React.useState(0);
+  const [passwordSeal, setPasswordSeal] = React.useState(0);
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -667,7 +701,10 @@ function RegisterEmployeePage() {
     if (!email.trim()) next.email = t("common.required");
     else if (!isValidEmail(email)) next.email = t("common.invalidEmail");
     if (!password) next.password = t("common.required");
-    else if (password.length < 12) next.password = t("common.weakPassword");
+    else if (password.length < 12) {
+      next.password = t("common.weakPassword");
+      setPasswordFling((c) => c + 1);
+    }
     if (!confirm) next.confirm = t("common.required");
     else if (confirm !== password) next.confirm = t("auth.registerEmployee.mismatch");
     setFieldErrors(next);
@@ -675,15 +712,18 @@ function RegisterEmployeePage() {
 
     setPending(true);
     authApi
-      .registerEmployee({ code: code.trim(), name: name.trim(), email: email.trim(), password })
+      .registerEmployee({ locale: lang, code: code.trim(), name: name.trim(), email: email.trim(), password })
       .then((result) => {
+        setPasswordSeal((c) => c + 1);
         if (result.emailConfirmationRequired) {
-          setConfirmationEmail(result.email);
-          setPending(false);
+          window.setTimeout(() => {
+            setConfirmationEmail(result.email);
+            setPending(false);
+          }, 1250);
           return;
         }
         setUser(result.user);
-        navigate("/dashboard");
+        window.setTimeout(() => navigate("/dashboard"), 1250);
       })
       .catch((err: unknown) => {
         const errorCode = err instanceof ApiError ? err.code : "";
@@ -692,6 +732,7 @@ function RegisterEmployeePage() {
         } else if (errorCode === "EMAIL_TAKEN") {
           setFieldErrors({ email: t("auth.registerEmployee.emailTaken") });
         } else if (errorCode === "WEAK_PASSWORD") {
+          setPasswordFling((c) => c + 1);
           setFieldErrors({ password: t("common.weakPassword") });
         } else if (isServiceUnavailable(err)) {
           setFormError(t("common.serviceUnavailable"));
@@ -766,13 +807,15 @@ function RegisterEmployeePage() {
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="employee-password">{t("auth.registerEmployee.password")}</Label>
-          <PasswordInput
+          <SlingshotPasswordField
             id="employee-password"
             value={password}
             onChange={setPassword}
             autoComplete="new-password"
             invalid={Boolean(fieldErrors.password)}
             describedBy={fieldErrors.password ? "employee-password-error" : undefined}
+            flingTrigger={passwordFling}
+            sealTrigger={passwordSeal}
           />
           <FieldError id="employee-password-error" message={fieldErrors.password} />
         </div>
@@ -802,14 +845,113 @@ function RegisterEmployeePage() {
 // /forgot-password
 // ---------------------------------------------------------------------------
 function ForgotPasswordPage() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const [email, setEmail] = React.useState("");
+  const [pending, setPending] = React.useState(false);
+  const [sent, setSent] = React.useState(false);
+  const [error, setError] = React.useState(false);
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending || !isValidEmail(email)) return;
+    setPending(true);
+    setError(false);
+    try {
+      await authApi.requestPasswordReset({ email: email.trim(), locale: lang });
+      setSent(true);
+    } catch {
+      setError(true);
+    } finally {
+      setPending(false);
+    }
+  }
+
   return (
     <AuthShell showBack>
       <AuthHeader titleKey="auth.forgot.title" subtitleKey="auth.forgot.subtitle" />
-      <FormError message={t("auth.forgot.unavailable")} />
+      {sent ? (
+        <p role="status" className="rounded-lg border border-forest-700/20 bg-forest-700/5 px-3 py-2.5 text-sm text-forest-800 dark:border-emerald-700/40 dark:bg-emerald-950/50 dark:text-emerald-200">{t("auth.forgot.sent")}</p>
+      ) : (
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="reset-email">{t("auth.forgot.email")}</Label>
+            <Input id="reset-email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="h-11" required />
+          </div>
+          {error && <FormError message={t("auth.forgot.unavailable")} />}
+          <Button type="submit" className="h-11 w-full" disabled={pending || !isValidEmail(email)}>
+            {pending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+            {t("auth.forgot.submit")}
+          </Button>
+        </form>
+      )}
       <Button variant="outline" className="mt-5 h-11 w-full" onClick={() => navigate("/login")}>
         {t("common.backToLogin")}
       </Button>
+    </AuthShell>
+  );
+}
+
+function ResetPasswordPage() {
+  const { t } = useI18n();
+  const [password, setPassword] = React.useState("");
+  const [confirm, setConfirm] = React.useState("");
+  const [pending, setPending] = React.useState(false);
+  const [complete, setComplete] = React.useState(false);
+  const callbackStatus = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("auth");
+  const [error, setError] = React.useState<string | null>(() =>
+    callbackStatus === "invalid" ? t("auth.forgot.invalidLink")
+      : callbackStatus === "unavailable" ? t("auth.forgot.unavailable") : null,
+  );
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    if (password !== confirm) {
+      setError(t("auth.forgot.mismatch"));
+      return;
+    }
+    if (password.length < 12) {
+      setError(t("common.weakPassword"));
+      return;
+    }
+    setPending(true);
+    setError(null);
+    try {
+      await authApi.updatePassword(password);
+      setComplete(true);
+    } catch (caught) {
+      const code = caught instanceof ApiError ? caught.code : "";
+      setError(code === "RECOVERY_LINK_INVALID" ? t("auth.forgot.invalidLink") : t("auth.forgot.unavailable"));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <AuthShell showBack>
+      <AuthHeader titleKey="auth.forgot.title" subtitleKey="auth.forgot.subtitle" />
+      {complete ? (
+        <>
+          <p role="status" className="rounded-lg border border-forest-700/20 bg-forest-700/5 px-3 py-2.5 text-sm text-forest-800 dark:border-emerald-700/40 dark:bg-emerald-950/50 dark:text-emerald-200">{t("auth.forgot.updated")}</p>
+          <Button className="mt-5 h-11 w-full" onClick={() => navigate("/login")}>{t("common.backToLogin")}</Button>
+        </>
+      ) : (
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="new-password">{t("auth.forgot.newPassword")}</Label>
+            <PasswordInput id="new-password" value={password} onChange={setPassword} autoComplete="new-password" />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="confirm-new-password">{t("auth.forgot.confirmPassword")}</Label>
+            <PasswordInput id="confirm-new-password" value={confirm} onChange={setConfirm} autoComplete="new-password" />
+          </div>
+          {error && <FormError message={error} />}
+          <Button type="submit" className="h-11 w-full" disabled={pending || password.length < 12 || !confirm}>
+            {pending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+            {t("auth.forgot.update")}
+          </Button>
+        </form>
+      )}
     </AuthShell>
   );
 }
@@ -827,6 +969,8 @@ export function AuthPages({ route }: { route: string }) {
       return <RegisterEmployeePage />;
     case "/forgot-password":
       return <ForgotPasswordPage />;
+    case "/reset-password":
+      return <ResetPasswordPage />;
     case "/login":
     default:
       return <LoginPage />;

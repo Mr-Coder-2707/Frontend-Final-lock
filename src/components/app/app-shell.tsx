@@ -12,6 +12,7 @@ import {
   FileBarChart2,
   Languages,
   LayoutDashboard,
+  Cpu,
   LogOut,
   Menu,
   Moon,
@@ -21,6 +22,7 @@ import {
   Settings,
   ShieldCheck,
   Sparkles,
+  SquarePen,
   Sun,
   UserRound,
   type LucideIcon,
@@ -29,6 +31,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "next-themes";
 
 import { cn } from "@/lib/utils";
+import { setThemeWithInkWipe } from "@/lib/theme-wipe";
 import { Link, navigate, useRoute, useRouterStore } from "@/lib/router";
 import { useI18n } from "@/lib/i18n";
 import { useSession } from "@/store/session";
@@ -49,6 +52,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { IconCircle } from "@/components/shared/primitives";
 import { Logo, LogoMark } from "@/components/shared/logo";
 import { UserAvatar } from "@/components/shared/user-avatar";
@@ -66,6 +70,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: "production", path: "/production", icon: Factory },
   { key: "reports", path: "/reports", icon: FileBarChart2 },
   { key: "ai", path: "/ai-assistant", icon: Sparkles },
+  { key: "hardware", path: "/hardware-connect", icon: Cpu },
   { key: "subscription", path: "/subscription", icon: CreditCard },
   { key: "settings", path: "/settings", icon: Settings },
 ];
@@ -98,7 +103,7 @@ function NavList({
   collapsed?: boolean;
   onNavigate?: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, dir } = useI18n();
   const route = useRoute();
   const user = useSession((s) => s.user);
   const isCollapsed = collapsed ?? false;
@@ -109,12 +114,12 @@ function NavList({
         const active = route === item.path;
         const Icon = item.icon;
         const label = t(`app.nav.${item.key}`);
-        return (
+        const link = (
           <Link
             key={item.key}
             href={item.path}
-            title={isCollapsed ? label : undefined}
             aria-current={active ? "page" : undefined}
+            aria-label={isCollapsed ? label : undefined}
             onClick={onNavigate}
             className={cn(
               "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors",
@@ -127,6 +132,21 @@ function NavList({
             <Icon className="size-[18px] shrink-0" aria-hidden="true" />
             {!isCollapsed && <span className="min-w-0 truncate">{label}</span>}
           </Link>
+        );
+
+        if (!isCollapsed) return link;
+
+        return (
+          <Tooltip key={item.key}>
+            <TooltipTrigger asChild>{link}</TooltipTrigger>
+            <TooltipContent
+              side={dir === "rtl" ? "left" : "right"}
+              sideOffset={12}
+              className="rounded-lg px-3 py-1.5 text-[13px] font-medium shadow-lg shadow-black/20"
+            >
+              {label}
+            </TooltipContent>
+          </Tooltip>
         );
       })}
     </>
@@ -533,7 +553,7 @@ function PendingScreen() {
 // ------------------------------------------------------------------ app shell
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { t, lang, setLang } = useI18n();
+  const { t, lang, setLang, dir } = useI18n();
   const route = useRoute();
   const isAiAssistant = route === "/ai-assistant";
   const user = useSession((s) => s.user);
@@ -623,15 +643,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           {collapsed && (
             <div className="flex justify-center pt-3">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="text-primary-foreground/70 hover:bg-white/10 hover:text-primary-foreground"
-                onClick={toggleCollapsed}
-                aria-label={t("app.nav.expand")}
-              >
-                <PanelLeftOpen className="size-[18px]" />
-              </Button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-primary-foreground/70 hover:bg-white/10 hover:text-primary-foreground"
+                    onClick={toggleCollapsed}
+                    aria-label={t("app.nav.expand")}
+                  >
+                    <PanelLeftOpen className="size-[18px]" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent
+                  side={dir === "rtl" ? "left" : "right"}
+                  sideOffset={12}
+                  className="rounded-lg px-3 py-1.5 text-[13px] font-medium shadow-lg shadow-black/20"
+                >
+                  {t("app.nav.expand")}
+                </TooltipContent>
+              </Tooltip>
             </div>
           )}
 
@@ -659,11 +690,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <header
           className={cn(
             "z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-background/90 px-4 backdrop-blur lg:px-8",
-            isAiAssistant
-              ? aiSidebarVisible
-                ? "absolute start-0 end-0 top-0 md:start-[clamp(260px,20vw,320px)]"
-                : "absolute start-0 end-0 top-0"
-              : "sticky top-0",
+              isAiAssistant
+                ? aiSidebarVisible
+                  ? "absolute start-0 end-0 top-0 md:start-[clamp(260px,20vw,300px)]"
+                  : "absolute start-0 end-0 top-0"
+                : "sticky top-0",
           )}
         >
           <MobileNavSheet
@@ -672,11 +703,53 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             onLogout={() => void handleLogout()}
           />
 
-          {!isAiAssistant && (
+          {!isAiAssistant ? (
             <div className="flex min-w-0 max-w-md flex-1">
               <SearchMenu />
             </div>
-          )}
+          ) : !aiSidebarVisible ? (
+            <div className="hidden items-center gap-1 md:flex">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-9 rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
+                    aria-label={t("ai.history.showSidebar")}
+                    onClick={() => window.dispatchEvent(new CustomEvent("ai-sidebar-request-show"))}
+                  >
+                    <PanelLeftOpen className="size-[18px]" aria-hidden="true" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">{t("ai.history.showSidebar")}</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-9 rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
+                    aria-label={t("ai.history.newChat")}
+                    onClick={() => window.dispatchEvent(new CustomEvent("ai-new-chat-request"))}
+                  >
+                    <SquarePen className="size-[17px]" aria-hidden="true" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">{t("ai.history.newChat")}</TooltipContent>
+              </Tooltip>
+              <span className="mx-1.5 h-5 w-px bg-border" aria-hidden="true" />
+              <Link
+                href="/dashboard"
+                aria-label="CARBONA"
+                className="flex items-center gap-2 rounded-lg px-1.5 py-1 transition-colors hover:bg-accent/60"
+              >
+                <LogoMark className="h-6" />
+                <span className="text-sm font-semibold tracking-tight text-foreground">CARBONA</span>
+              </Link>
+            </div>
+          ) : null}
 
           <div className="ms-auto flex shrink-0 items-center gap-1">
             <Button
@@ -692,7 +765,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => setTheme(isDark ? "light" : "dark")}
+              onClick={(e) => setThemeWithInkWipe(isDark ? "light" : "dark", setTheme, e)}
               aria-label={t(isDark ? "app.topbar.switchToLight" : "app.topbar.switchToDark")}
             >
               {isDark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
@@ -752,7 +825,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               "border-b border-amber-300 bg-amber-50 px-4 py-2 text-center text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100",
               isAiAssistant && (
                 aiSidebarVisible
-                  ? "absolute start-0 end-0 top-16 z-20 md:start-[clamp(260px,20vw,320px)]"
+                  ? "absolute start-0 end-0 top-16 z-20 md:start-[clamp(260px,20vw,300px)]"
                   : "absolute start-0 end-0 top-16 z-20"
               ),
             )}

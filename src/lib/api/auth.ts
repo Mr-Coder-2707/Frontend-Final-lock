@@ -38,4 +38,8 @@ export const authApi = {
     authRequest<RegistrationResult>("/api/auth/register/company", "POST", body),
   registerEmployee: async (body: RegisterEmployeeRequest) =>
     authRequest<RegistrationResult>("/api/auth/register/employee", "POST", body),
+  requestPasswordReset: async (body: { email: string; locale: "en" | "ar" }) =>
+    authRequest<{ ok: true }>("/api/auth/password/request", "POST", body),
+  updatePassword: async (password: string) =>
+    authRequest<{ ok: true }>("/api/auth/password/update", "POST", { password }),
 };

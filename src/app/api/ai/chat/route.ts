@@ -2,7 +2,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { withSession } from "@/lib/auth/session";
 import { canUseAiAssistant, forbidden } from "@/lib/auth/rbac";
-import { GeminiServiceError, generateGeminiReply } from "@/lib/server/gemini";
+import { GeminiServiceError, streamGeminiReply } from "@/lib/server/gemini";
 import { consumeRateLimit } from "@/lib/server/rate-limit";
 import { MAX_ATTACHMENT_COUNT, normalizeAttachmentMimeType } from "@/lib/ai/attachments";
 
@@ -16,6 +16,7 @@ const requestSchema = z.object({
     mimeType: z.string().max(128),
     data: z.string().min(1).max(7_000_000),
   })).max(MAX_ATTACHMENT_COUNT).optional(),
+  references: z.array(z.object({ id: z.string().min(1).max(128), type: z.enum(["company", "records", "report", "device"]) })).max(20).optional(),
 });
 
 export async function POST(req: Request) {
@@ -30,7 +31,7 @@ export async function POST(req: Request) {
     const allowed = await consumeRateLimit(`ai-chat:${user.id}`, { limit: 10, windowMs: 60_000 });
     if (!allowed) return Response.json({ error: "AI_RATE_LIMITED" }, { status: 429 });
 
-    const { message, conversationId: requestedId, attachments = [] } = parsed.data;
+    const { message, conversationId: requestedId, attachments = [], references = [] } = parsed.data;
     if (attachments.some((attachment) => !/^[A-Za-z0-9+/]+={0,2}$/.test(attachment.data))) {
       return Response.json({ error: "INVALID_ATTACHMENT" }, { status: 400 });
     }
@@ -39,6 +40,35 @@ export async function POST(req: Request) {
       const mimeType = normalizeAttachmentMimeType(attachment.name, attachment.mimeType);
       if (!mimeType) return Response.json({ error: "INVALID_ATTACHMENT" }, { status: 400 });
       normalizedAttachments.push({ ...attachment, mimeType });
+    }
+    const uniqueReferences = [...new Map(references.map((reference) => [`${reference.type}:${reference.id}`, reference])).values()];
+    const referenceContext: string[] = [];
+    const referenceLabels: string[] = [];
+    for (const reference of uniqueReferences) {
+      if (reference.type === "company") {
+        if (reference.id !== user.companyId) return Response.json({ error: "INVALID_REFERENCE" }, { status: 400 });
+        referenceLabels.push(user.company.name);
+        referenceContext.push(`Company: ${user.company.name}; industry: ${user.company.industry}; location: ${user.company.location}`);
+      } else if (reference.type === "records") {
+        if (reference.id !== "company-records") return Response.json({ error: "INVALID_REFERENCE" }, { status: 400 });
+        const rows = await db.monthlyRecord.findMany({ where: { companyId: user.companyId }, orderBy: { month: "asc" }, take: 120 });
+        if (!rows.length) return Response.json({ error: "INVALID_REFERENCE" }, { status: 400 });
+        referenceLabels.push("Emissions data");
+        referenceContext.push(`Referenced emissions data:\n${rows.map((r) => `${r.month}: fuel ${r.fuel}, process ${r.process}, electricity ${r.electricity}, transport ${r.transport}, raw materials ${r.rawMaterials}, waste ${r.waste}, energy ${r.energy} MWh, output ${r.output} t`).join("\n")}`);
+      } else if (reference.type === "device") {
+        const device = await db.device.findFirst({
+          where: { id: reference.id, companyId: user.companyId },
+          include: { readings: { orderBy: { timestamp: "desc" }, take: 48 } },
+        });
+        if (!device) return Response.json({ error: "INVALID_REFERENCE" }, { status: 400 });
+        referenceLabels.push(device.name);
+        referenceContext.push(`Hardware device context (actual stored readings only): name ${device.name}; ID ${device.deviceId}; facility ${device.facility}; device type ${device.deviceType}; status ${device.lastSeenAt && Date.now() - device.lastSeenAt.getTime() <= 120_000 ? "online" : "offline"}; last seen ${device.lastSeenAt?.toISOString() ?? "never"}.\nLatest readings: ${device.readings.length ? device.readings.reverse().map((r) => `${r.timestamp.toISOString()}: voltage ${r.voltage ?? "missing"} V, current ${r.current ?? "missing"} A, power ${r.power ?? "missing"} W, cumulative energy ${r.energyKwh ?? "missing"} kWh, temperature ${r.temperature ?? "missing"} C, humidity ${r.humidity ?? "missing"}%, occupancy ${r.occupancy ?? "missing"}, light ${r.lightLevel ?? "missing"} lx`).join("\n") : "No readings have been received."}\nNo facility-linked official carbon calculation is available from these readings. Do not estimate emissions or invent missing sensors. Interpret only recorded measurements and call out missing data.`);
+      } else {
+        const report = await db.report.findFirst({ where: { id: reference.id, companyId: user.companyId }, select: { title: true, type: true, periodStart: true, periodEnd: true, content: true } });
+        if (!report) return Response.json({ error: "INVALID_REFERENCE" }, { status: 400 });
+        referenceLabels.push(report.title);
+        referenceContext.push(`Referenced report: ${report.title} (${report.type}, ${report.periodStart} to ${report.periodEnd})\n${report.content}`);
+      }
     }
     let conversation;
     if (requestedId) {
@@ -54,7 +84,7 @@ export async function POST(req: Request) {
       data: {
         conversationId: conversation.id,
         role: "user",
-        content: normalizedAttachments.length ? `${message}\n[Attachments: ${normalizedAttachments.map((file) => file.name).join(", ")}]` : message,
+        content: [message, normalizedAttachments.length ? `[Attachments: ${normalizedAttachments.map((file) => file.name).join(", ")}]` : "", referenceLabels.length ? `[References: ${referenceLabels.join(", ")}]` : ""].filter(Boolean).join("\n"),
         status: "pending",
       },
     });
@@ -84,43 +114,80 @@ export async function POST(req: Request) {
           : "No monthly activity records have been uploaded for this company.",
       ].join("\n");
 
-      const reply = await generateGeminiReply({
-        history: [
-          ...history.reverse().map((entry) => ({
-            role: entry.role === "assistant" ? ("assistant" as const) : ("user" as const),
-            content: entry.content,
-          })),
-          { role: "user", content: message },
-        ],
-        context: dataContext,
-        attachments: normalizedAttachments,
+      const historyTurns = [
+        ...history.reverse().map((entry) => ({
+          role: entry.role === "assistant" ? ("assistant" as const) : ("user" as const),
+          content: entry.content,
+        })),
+        { role: "user" as const, content: message },
+      ];
+      const title = conversation.title === "New conversation" ? message.slice(0, 60) : conversation.title;
+      const encoder = new TextEncoder();
+      const encodeEvent = (event: string, data: unknown) => encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+      const responseStream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          let output = "";
+          let persisted = false;
+          const send = (event: string, data: unknown) => {
+            if (req.signal.aborted) return;
+            try { controller.enqueue(encodeEvent(event, data)); } catch { /* browser disconnected */ }
+          };
+          void (async () => {
+            send("meta", { conversationId: conversation.id, title });
+            try {
+              for await (const chunk of streamGeminiReply({
+                history: historyTurns,
+                context: [dataContext, ...referenceContext].join("\n\n"),
+                attachments: normalizedAttachments,
+                signal: req.signal,
+              })) {
+                output += chunk.text;
+                send("delta", { text: chunk.text });
+              }
+              if (req.signal.aborted) throw new DOMException("Generation cancelled", "AbortError");
+              const saved = await db.$transaction(async (tx) => {
+                await tx.message.update({ where: { id: userMessage.id }, data: { status: "complete" } });
+                const assistant = await tx.message.create({
+                  data: { conversationId: conversation.id, role: "assistant", content: output.trim(), model: process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash", status: "complete" },
+                });
+                await tx.conversation.update({
+                  where: { id: conversation.id },
+                  data: { ...(conversation.title === "New conversation" ? { title } : {}), updatedAt: new Date() },
+                });
+                return assistant;
+              });
+              persisted = true;
+              send("done", { messageId: saved.id });
+            } catch (error) {
+              const cancelled = req.signal.aborted || (error instanceof Error && error.name === "AbortError");
+              const code = cancelled ? "AI_CANCELLED" : error instanceof GeminiServiceError ? error.code : "AI_UNAVAILABLE";
+              if (!persisted) {
+                await db.$transaction(async (tx) => {
+                  await tx.message.update({ where: { id: userMessage.id }, data: { status: "failed", errorCode: code } });
+                  if (output) await tx.message.create({
+                    data: { conversationId: conversation.id, role: "assistant", content: output, model: process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash", status: "failed", errorCode: code },
+                  });
+                }).catch((persistError) => console.error("[ai/chat] failed to persist interrupted stream", persistError));
+              }
+              if (!cancelled) {
+                console.error("[ai/chat] Gemini stream failed", { code, providerStatus: error instanceof GeminiServiceError ? error.providerStatus : undefined });
+                send("error", { error: code });
+              }
+            } finally {
+              if (!req.signal.aborted) {
+                try { controller.close(); } catch { /* browser disconnected */ }
+              }
+            }
+          })();
+        },
       });
-
-      const assistantMessage = await db.$transaction(async (tx) => {
-        await tx.message.update({ where: { id: userMessage.id }, data: { status: "complete" } });
-        const created = await tx.message.create({
-          data: {
-            conversationId: conversation.id,
-            role: "assistant",
-            content: reply.text,
-            model: reply.model,
-            status: "complete",
-          },
-        });
-        await tx.conversation.update({
-          where: { id: conversation.id },
-          data: {
-            ...(conversation.title === "New conversation" ? { title: message.slice(0, 60) } : {}),
-            updatedAt: new Date(),
-          },
-        });
-        return created;
-      });
-
-      return Response.json({
-        conversationId: conversation.id,
-        title: conversation.title === "New conversation" ? message.slice(0, 60) : conversation.title,
-        reply: assistantMessage.content,
+      return new Response(responseStream, {
+        headers: {
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-cache, no-transform",
+          Connection: "keep-alive",
+          "X-Accel-Buffering": "no",
+        },
       });
     } catch (error) {
       const code = error instanceof GeminiServiceError ? error.code : "AI_UNAVAILABLE";

@@ -68,7 +68,7 @@ export default async function LocaleRootLayout({
   const dir = getLocaleDirection(validLocale);
 
   return (
-    <html lang={validLocale} dir={dir} suppressHydrationWarning>
+    <html lang={validLocale} dir={dir} data-scroll-behavior="smooth" suppressHydrationWarning>
       <body
         className={`${inter.variable} ${geistMono.variable} ${cairo.variable} antialiased bg-background text-foreground`}
       >

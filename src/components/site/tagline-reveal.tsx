@@ -10,7 +10,7 @@ export function TaglineReveal() {
   return (
     <section
       aria-label={t("landing.taglineLabel")}
-      className="bg-forest-950 py-16 text-cream sm:py-20"
+      className="bg-forest-950 py-16 text-[#f9f5ec] sm:py-20"
     >
       <div className="shell">
         <h2

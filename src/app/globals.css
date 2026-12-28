@@ -239,6 +239,26 @@
   .scroll-slim::-webkit-scrollbar-track {
     background: transparent;
   }
+
+  /* Subtle translucent scrollbar for dark forest sidebars */
+  .scroll-slim-dark {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  }
+  .scroll-slim-dark::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+  .scroll-slim-dark::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
+  }
+  .scroll-slim-dark::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.3);
+  }
+  .scroll-slim-dark::-webkit-scrollbar-track {
+    background: transparent;
+  }
 }
 
 @layer utilities {
@@ -1298,6 +1318,42 @@ html.boot-gone .boot-splash {
   .boot-splash {
     animation: boot-autodismiss 200ms ease 1.8s forwards;
   }
+}
+
+/*
+  Ink-blot theme transition (MIT, Sergei Durgalian) — shader-masked View Transition.
+  The new theme snapshot reveals through an SVG mask driven by a WebGL marbled
+  fbm + vein noise image; `ink-hold` keeps the transition open while JS moves
+  only the feColorMatrix threshold each frame.
+*/
+:root {
+  --ink-mask: none;
+  --ink-dur: 2500ms;
+}
+
+::view-transition-group(root) {
+  animation: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  -webkit-mask-image: var(--ink-mask);
+  mask-image: var(--ink-mask);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  animation: ink-hold var(--ink-dur) linear both;
+}
+
+@keyframes ink-hold {
+  from { opacity: 1; }
+  to { opacity: 1; }
 }
 
 /* touch: splash rebuild marker */

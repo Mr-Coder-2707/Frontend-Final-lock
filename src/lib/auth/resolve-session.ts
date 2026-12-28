@@ -29,7 +29,7 @@ export async function resolveSession<TUser extends ResolveSessionUser, TSerializ
   if (!payload) return null;
 
   const user = await deps.findUserById(payload.sub);
-  if (!user || user.status === "INACTIVE" || user.companyId !== payload.companyId) {
+  if (!user || user.status !== "ACTIVE" || user.companyId !== payload.companyId) {
     return null;
   }
 

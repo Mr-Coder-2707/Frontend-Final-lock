@@ -46,7 +46,7 @@ export function Logo({
           className={cn(
             "font-sans font-bold uppercase tracking-[0.18em]",
             size === "sm" ? "text-[10px]" : "text-[11px]",
-            tone === "light" ? "text-primary-foreground" : "text-forest-900",
+            tone === "light" ? "text-[#f9f5ec]" : "text-forest-900 dark:text-[#f9f5ec]",
           )}
         >
           CARBONA

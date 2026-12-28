@@ -37,7 +37,6 @@ import { useToast } from "@/hooks/use-toast";
 import { analyticsApi, type DashboardPeriod } from "@/lib/api/analytics";
 import type { Insight } from "@/lib/api/types";
 import { useSession } from "@/store/session";
-import { carbonaApi } from "@/lib/api/carbona";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -227,12 +226,6 @@ export function DashboardPage() {
   const [granularity, setGranularity] = React.useState<"monthly" | "quarterly">("monthly");
   const [showAllActivity, setShowAllActivity] = React.useState(false);
 
-  const healthQuery = useQuery({
-    queryKey: ["carbona-health"],
-    queryFn: carbonaApi.health,
-    staleTime: 15_000,
-  });
-
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["dashboard", period, granularity],
     queryFn: () => analyticsApi.dashboard(period, granularity),
@@ -319,31 +312,9 @@ export function DashboardPage() {
         }
       />
 
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-6 lg:gap-6 lg:px-8">
-        {previewMode ? (
-          <div className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground" role="note">
-            {t("dashboard.previewBackend")}
-          </div>
-        ) : (
-          <div className={cn(
-            "flex items-center justify-between rounded-lg border px-4 py-3 text-sm",
-            healthQuery.isError ? "border-destructive/40 bg-destructive/5 text-destructive" :
-            healthQuery.data?.status === "degraded" ? "border-amber-500/40 bg-amber-500/5 text-amber-700" :
-            "border-emerald-500/30 bg-emerald-500/5 text-emerald-700",
-          )}>
-            <span>
-              {healthQuery.isPending ? "Checking Carbona backend…" :
-                healthQuery.isError ? "Carbona backend unavailable" :
-                healthQuery.data?.status === "degraded" ? "Carbona backend degraded" :
-                "Carbona backend healthy"}
-            </span>
-            <Button variant="outline" size="sm" onClick={() => void healthQuery.refetch()}>
-              {t("common.retry")}
-            </Button>
-          </div>
-        )}
+      <div className="@container mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-6 lg:gap-5 lg:px-8">
         {/* ------------------------------------------------ KPI cards */}
-        <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid min-w-0 gap-3.5 sm:grid-cols-2 @3xl:grid-cols-4">
           <KpiCard
             icon={<Cloud className="size-5" aria-hidden="true" />}
             label={t("dashboard.kpis.totalCo2")}
@@ -480,16 +451,16 @@ export function DashboardPage() {
           </Panel>
 
           <Panel title={t("dashboard.sources.title")} subtitle={t("dashboard.sources.subtitle")}>
-            <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
-              <div className="relative h-[150px] w-[150px] shrink-0">
+            <div className="@container flex flex-col items-center gap-4">
+              <div className="relative h-[148px] w-[148px] shrink-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
                       data={sourceRows}
                       dataKey="value"
                       nameKey="name"
-                      innerRadius={50}
-                      outerRadius={68}
+                      innerRadius={48}
+                      outerRadius={66}
                       paddingAngle={2}
                       strokeWidth={0}
                     >
@@ -504,21 +475,21 @@ export function DashboardPage() {
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="display text-lg font-semibold leading-none text-foreground">
+                  <span className="display text-lg font-semibold leading-none text-foreground tabular-nums">
                     {formatNumber(kpis.totalCo2)}
                   </span>
                   <span className="mt-1 text-[10px] text-muted-foreground">tCO₂e</span>
                 </div>
               </div>
-              <ul className="w-full min-w-0 flex-1 divide-y divide-border/60">
+              <ul className="w-full min-w-0 divide-y divide-border/60">
                 {sourceRows.map((s) => (
-                  <li key={s.key} className="flex items-center gap-2 py-2">
+                  <li key={s.key} className="flex items-center gap-2 py-1.5">
                     <span
                       className="size-2 shrink-0 rounded-full"
                       style={{ background: s.color }}
                       aria-hidden="true"
                     />
-                    <span className="min-w-0 flex-1 truncate text-sm text-foreground">{s.name}</span>
+                    <span className="min-w-0 flex-1 truncate text-xs text-foreground sm:text-[13px]">{s.name}</span>
                     <span className="shrink-0 text-xs font-semibold tabular-nums text-foreground">
                       {formatNumber(s.pct, { maximumFractionDigits: 1 })}%
                     </span>

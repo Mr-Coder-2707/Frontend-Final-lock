@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="3200" viewBox="0 0 1800 3200" role="img" aria-labelledby="title desc">
+<title id="title">CARBONA | ملخص عرض الـFrontend</title><desc id="desc">بوستر كبير للمراجعة قبل عرض مشروع CARBONA، يتضمن نص العرض، التقنيات، المعمارية، الفرق بين تصميم الموبايل والويب، ونقاط يجب عدم المبالغة فيها.</desc>
+<defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#f5f2e8"/><stop offset="1" stop-color="#e8efe5"/></linearGradient><linearGradient id="hero" x2="1" y2="1"><stop stop-color="#10382e"/><stop offset="1" stop-color="#1c5943"/></linearGradient><filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#18372d" flood-opacity=".12"/></filter></defs>
+<rect width="1800" height="3200" fill="url(#bg)"/>
+<rect x="0" y="0" width="1800" height="390" fill="url(#hero)"/>
+<circle cx="1570" cy="170" r="190" fill="#d9a843" opacity=".15"/><circle cx="1570" cy="170" r="125" fill="none" stroke="#d9a843" stroke-width="4" opacity=".45"/>
+<text x="105" y="105" fill="#e3bd65" font-family="Arial,sans-serif" font-size="31" font-weight="700" letter-spacing="5">CARBONA  /  FRONTEND</text>
+<text x="105" y="215" fill="#fffdf4" font-family="Arial,sans-serif" font-size="76" font-weight="700">ملخص العرض قبل اللجنة</text>
+<text x="108" y="290" fill="#c9dfce" font-family="Arial,sans-serif" font-size="36">النص + الـTech Stack + فرق تصميم الموبايل والويب</text>
+<text x="108" y="345" fill="#f1d78c" font-family="Arial,sans-serif" font-size="25">كل المصطلحات التقنية بالإنجليزي — من غير تعريب</text>
+
+<!-- Speech -->
+<rect x="80" y="435" width="1640" height="1010" rx="32" fill="#fffef9" filter="url(#shadow)"/>
+<rect x="80" y="435" width="14" height="1010" rx="7" fill="#d9a843"/>
+<text x="1650" y="510" text-anchor="end" fill="#164637" font-family="Arial,sans-serif" font-size="41" font-weight="700">نص العرض — حوالي دقيقة ونصف</text>
+<text x="1650" y="565" text-anchor="end" fill="#6a7c70" font-family="Arial,sans-serif" font-size="24">اقري كل جزء مع السلايد المناسب، وخلي كلامك عن مساهمتك الفعلية</text>
+<g font-family="Arial,sans-serif" font-size="27" fill="#21372f">
+<text x="1650" y="635" text-anchor="end"><tspan x="1650">[Slide 1] صباح الخير. هشرح مساهمتي في واجهة CARBONA، منصة بتساعد الشركات الصناعية</tspan><tspan x="1650" dy="39">تفهم وتتابع بصمتها الكربونية. دوري كان بناء تجربة الاستخدام وربط الواجهة بمسارات البيانات.</tspan></text>
+<text x="1650" y="750" text-anchor="end"><tspan x="1650">[Slide 2] الواجهة فيها الموقع التعريفي والدخول والتسجيل، وبعدها Workspace: Dashboard،</tspan><tspan x="1650" dy="39">Emissions Records، Production، Reports، Settings، وAI Assistant. فيه كمان Showcase</tspan><tspan x="1650" dy="39">ببيانات توضيحية للقراءة فقط، فوجود الشاشة مش معناه إن الخدمة متوصلة فعلًا.</tspan></text>
+<text x="1650" y="900" text-anchor="end"><tspan x="1650">[Slide 3] استخدمنا Next.js وReact وTypeScript. Next.js بينظم الصفحات وبيوفر API routes</tspan><tspan x="1650" dy="39">في المشروع، وTypeScript بيوضح أنواع البيانات. التنسيق بـTailwind CSS، ومكونات الواجهة</tspan><tspan x="1650" dy="39">مبنية على Radix UI. استخدمنا Recharts للرسوم البيانية.</tspan></text>
+<text x="1650" y="1050" text-anchor="end"><tspan x="1650">[Slide 4] TanStack Query بيدير server data وحالات التحميل والخطأ، وZustand لحالة</tspan><tspan x="1650" dy="39">الجلسة والمظهر والمسار. الترجمة بـReact Context، والواجهة تدعم العربي والإنجليزي</tspan><tspan x="1650" dy="39">مع التحويل بين RTL وLTR.</tspan></text>
+<text x="1650" y="1200" text-anchor="end"><tspan x="1650">[Slide 5] الطلبات بتمر من API client إلى Next.js routes أو خدمة خارجية حسب الإعداد.</tspan><tspan x="1650" dy="39">يوجد كود لـSupabase Auth ومسار Gemini للمساعد، لكن اتصال الخدمات الفعلي يعتمد على</tspan><tspan x="1650" dy="39">التهيئة؛ لذلك بفرّق بين الكود الموجود والخدمة المتصلة.</tspan></text>
+<text x="1650" y="1350" text-anchor="end"><tspan x="1650">[Slide 6] قيمة الـFrontend إنه بينظم إدخال ومراجعة بيانات النشاط، ويعرض مؤشرات ورسوم</tspan><tspan x="1650" dy="39">تساعد المستخدم يفهم انبعاثاته ويتابعها. شكرًا.</tspan></text>
+</g>
+
+<!-- Tech stack -->
+<rect x="80" y="1490" width="790" height="520" rx="28" fill="#fffef9" filter="url(#shadow)"/>
+<text x="800" y="1565" text-anchor="end" fill="#164637" font-family="Arial,sans-serif" font-size="37" font-weight="700">الـTech Stack</text>
+<g font-family="Arial,sans-serif" font-size="26" fill="#253b32">
+<text x="800" y="1635" text-anchor="end">Next.js 16.5 + React 19.3.1 + TypeScript 5.9.3</text>
+<text x="800" y="1690" text-anchor="end">Tailwind CSS 4.3.5 + Radix UI + Lucide</text>
+<text x="800" y="1745" text-anchor="end">TanStack Query: server data / cache</text>
+<text x="800" y="1800" text-anchor="end">Zustand: session / skin / route state</text>
+<text x="800" y="1855" text-anchor="end">React Context: translations</text>
+<text x="800" y="1910" text-anchor="end">Recharts: analytics charts</text>
+</g>
+<text x="115" y="1970" fill="#75877a" font-family="Arial,sans-serif" font-size="19">Versions inspected in node_modules • not just README</text>
+
+<!-- Mobile vs web -->
+<rect x="920" y="1490" width="800" height="520" rx="28" fill="#10382e" filter="url(#shadow)"/>
+<text x="1650" y="1565" text-anchor="end" fill="#efd17a" font-family="Arial,sans-serif" font-size="37" font-weight="700">ليه Mobile Design مختلف عن Web Design؟</text>
+<g font-family="Arial,sans-serif" font-size="25" fill="#fffdf4">
+<text x="1650" y="1635" text-anchor="end"><tspan x="1650">المحتوى واحد، لكن مساحة الشاشة وطريقة الاستخدام مختلفة.</tspan><tspan x="1650" dy="47">Mobile: مساحة ضيقة، استخدام باللمس، غالبًا بيد واحدة</tspan><tspan x="1650" dy="39">وفي الحركة؛ لذلك نرتب المحتوى رأسيًا، نكبر الأزرار،</tspan><tspan x="1650" dy="39">ونقدم أهم إجراء أولًا.</tspan><tspan x="1650" dy="55">Web: مساحة أوسع، غالبًا ماوس وكيبورد؛ نقدر نعرض</tspan><tspan x="1650" dy="39">Sidebar وجداول وأعمدة ورسوم جنب بعض.</tspan><tspan x="1650" dy="55" fill="#efd17a">الهدف: نفس الوظيفة والهوية، مع Layout مناسب للسياق.</tspan></text>
+</g>
+
+<!-- Architecture and honest caveats -->
+<rect x="80" y="2055" width="1640" height="390" rx="28" fill="#fffef9" filter="url(#shadow)"/>
+<text x="1650" y="2130" text-anchor="end" fill="#164637" font-family="Arial,sans-serif" font-size="37" font-weight="700">Data Flow + نقاط لازم تتقال بأمانة</text>
+<g font-family="Arial,sans-serif" font-size="25" fill="#253b32">
+<text x="1650" y="2195" text-anchor="end">User → Next.js UI → API client (fetch + TanStack Query) → Next API / External service</text>
+<text x="1650" y="2250" text-anchor="end">Supabase Auth وGemini موجود لهم كود ومسارات؛ التفعيل الفعلي محتاج إعدادات الخدمة.</text>
+<text x="1650" y="2305" text-anchor="end">Showcase = بيانات توضيحية وقراءة فقط. ما تقوليش إنها قياسات حقيقية.</text>
+<text x="1650" y="2360" text-anchor="end">FastAPI موجود كخدمة منفصلة؛ ربطه بالـFrontend غير مثبت من الكود المفحوص.</text>
+</g>
+
+<!-- Responsive why -->
+<rect x="80" y="2490" width="1640" height="320" rx="28" fill="#e0eadc"/>
+<text x="1650" y="2565" text-anchor="end" fill="#164637" font-family="Arial,sans-serif" font-size="37" font-weight="700">الفرق ده بيتنفذ إزاي؟</text>
+<g font-family="Arial,sans-serif" font-size="26" fill="#253b32">
+<text x="1650" y="2630" text-anchor="end">Responsive breakpoints زي sm / md / lg / xl بتغير الـGrid والـSidebar وتوزيع العناصر.</text>
+<text x="1650" y="2685" text-anchor="end">بنحافظ على نفس المحتوى والمهام، ونختبر وضوح النصوص وسهولة الضغط والترتيب.</text>
+<text x="1650" y="2740" text-anchor="end">ما تقوليش إن فيه Mobile App منفصل؛ الموجود واجهة ويب responsive في الكود.</text>
+</g>
+
+<rect x="80" y="2850" width="1640" height="245" rx="28" fill="#f4e7c5"/>
+<text x="1650" y="2915" text-anchor="end" fill="#59451d" font-family="Arial,sans-serif" font-size="32" font-weight="700">قبل العرض بدقيقة</text>
+<g font-family="Arial,sans-serif" font-size="24" fill="#493e27">
+<text x="1650" y="2970" text-anchor="end">• احكي عن الجزء اللي إنتِ فعلًا نفذتيه؛ المستودع لا يثبت المؤلف.</text>
+<text x="1650" y="3015" text-anchor="end">• لا تعرضي Promotional artwork كأنه Screenshot حقيقي للمنتج.</text>
+<text x="1650" y="3060" text-anchor="end">• لا تدّعي تشغيل AI أو Backend أو Payments بدون اتصال مُثبت.</text>
+</g>
+<text x="900" y="3150" text-anchor="middle" fill="#426b55" font-family="Arial,sans-serif" font-size="22">CARBONA • ملخص مراجعة مبني على الكود والـAssets الموجودة بالمشروع</text>
+</svg>

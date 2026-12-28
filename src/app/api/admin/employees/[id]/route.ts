@@ -4,6 +4,7 @@ import { removeSupabaseAuthUser } from "@/lib/server/supabase-auth";
 import { safelyRemoveEmployee } from "@/lib/server/employee-deletion";
 import { z } from "zod";
 import type { Role } from "@/lib/api/types";
+import { getAuthModeStatus } from "@/lib/auth/mode";
 
 const VALID_ROLES: Role[] = ["COMPANY_ADMIN", "MANAGER", "ANALYST", "VIEWER"];
 const updateSchema = z.object({
@@ -54,6 +55,8 @@ export async function PATCH(req: Request, { params }: Params) {
  */
 export async function DELETE(_req: Request, { params }: Params) {
   return withSession(async (user) => {
+    const authMode = getAuthModeStatus();
+    if (!authMode.mode) return Response.json({ error: authMode.error }, { status: 503 });
     const { id } = await params;
     const result = await safelyRemoveEmployee(user, id, {
       findEmployee: (employeeId, companyId) =>
@@ -61,9 +64,9 @@ export async function DELETE(_req: Request, { params }: Params) {
           where: { id: employeeId, companyId },
           select: { id: true, companyId: true, authUserId: true, status: true },
         }),
-      isSupabaseAdminConfigured: () =>
+      isSupabaseAdminConfigured: () => authMode.mode === "local" ||
         Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() && process.env.SUPABASE_SECRET_KEY?.trim()),
-      removeSupabaseAuthUser,
+      removeSupabaseAuthUser: (authUserId) => authMode.mode === "local" ? Promise.resolve(true) : removeSupabaseAuthUser(authUserId),
       deactivateLocally: async (employeeId, companyId) => {
         const now = new Date();
         await db.$transaction([

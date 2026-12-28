@@ -3,6 +3,10 @@ import { db } from "@/lib/db";
 import { SESSION_COOKIE } from "./crypto";
 import { resolveSession } from "./resolve-session";
 import { setSessionCookie } from "./session-cookie";
+import { createHash } from "node:crypto";
+import { localDb } from "@/lib/db";
+import { requireAuthMode } from "@/lib/auth/mode";
+import { sessionCookieOptions } from "./session-cookie";
 import { createWithSession } from "./with-session";
 import type { SessionUser } from "@/lib/api/types";
 
@@ -94,6 +98,7 @@ function sessionStatus(value: string): SessionUser["status"] {
 
 /** Reads the session cookie and loads the full user + company context. */
 export async function getSessionUser(options?: { renew?: boolean }): Promise<SessionUser | null> {
+  if (requireAuthMode() === "local") return getLocalSessionUser(options);
   return resolveSession(
     {
       getCookieToken: async () => {
@@ -110,6 +115,28 @@ export async function getSessionUser(options?: { renew?: boolean }): Promise<Ses
     },
     options,
   );
+}
+
+async function getLocalSessionUser(options?: { renew?: boolean }): Promise<SessionUser | null> {
+  const store = await cookies();
+  const token = store.get(SESSION_COOKIE)?.value;
+  if (!token || token.length > 128) return null;
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const session = await localDb.localSession.findUnique({ where: { tokenHash }, include: { user: { include: { company: true } } } });
+  if (!session) return null;
+  const now = new Date();
+  if (session.expiresAt <= now || session.absoluteExpiresAt <= now || session.user.status !== "ACTIVE") {
+    await localDb.localSession.deleteMany({ where: { tokenHash } });
+    return null;
+  }
+  if (options?.renew && session.expiresAt.getTime() - now.getTime() <= (session.maxAge * 1000) / 2) {
+    const nextExpiration = new Date(Math.min(now.getTime() + session.maxAge * 1000, session.absoluteExpiresAt.getTime()));
+    if (nextExpiration > session.expiresAt) {
+      await localDb.localSession.update({ where: { tokenHash }, data: { expiresAt: nextExpiration } });
+      store.set(SESSION_COOKIE, token, sessionCookieOptions(Math.ceil((nextExpiration.getTime() - now.getTime()) / 1000)));
+    }
+  }
+  return serializeSessionUser(session.user);
 }
 
 export function unauthorized() {

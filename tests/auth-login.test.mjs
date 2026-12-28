@@ -21,7 +21,7 @@ function makeDeps(overrides = {}) {
   return {
     getConfigError: () => null,
     consumeRateLimit: async () => true,
-    signInWithSupabase: async () => ({ user: { id: "supa-1" }, error: null }),
+    signInWithSupabase: async () => ({ user: { id: "supa-1", email_confirmed_at: "2026-01-01T00:00:00Z" }, error: null }),
     findUserByAuthId: async () => makeUser(),
     serializeUser: (u) => ({ id: u.id, companyId: u.companyId, role: u.role, status: u.status }),
     setSessionCookie: async () => {},
@@ -170,6 +170,31 @@ test("executeLogin rejects INACTIVE users and handles database outages", async (
   );
   assert.equal(dbDown.status, 503);
   assert.deepEqual(dbDown.body, { error: "DATABASE_UNAVAILABLE" });
+});
+
+test("executeLogin rejects confirmed employees until approval and rejects sessionless identities", async () => {
+  let cookieSet = false;
+  const pending = await executeLogin(
+    { email: "pending@example.com", password: "pw" },
+    makeDeps({
+      findUserByAuthId: async () => makeUser({ status: "PENDING" }),
+      setSessionCookie: async () => { cookieSet = true; },
+    }),
+  );
+  assert.equal(pending.status, 403);
+  assert.deepEqual(pending.body, { error: "ACCOUNT_PENDING" });
+  assert.equal(cookieSet, false);
+
+  const unconfirmedUser = await executeLogin(
+    { email: "pending@example.com", password: "pw" },
+    makeDeps({
+      signInWithSupabase: async () => ({ user: { id: "supa-1", email_confirmed_at: null }, error: null }),
+      setSessionCookie: async () => { cookieSet = true; },
+    }),
+  );
+  assert.equal(unconfirmedUser.status, 403);
+  assert.deepEqual(unconfirmedUser.body, { error: "EMAIL_NOT_CONFIRMED" });
+  assert.equal(cookieSet, false);
 });
 
 test("mapSupabaseAuthError maps banned user to ACCOUNT_INACTIVE", () => {

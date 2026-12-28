@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { SESSION_MAX_AGE } from "@/lib/auth/crypto";
 import { consumeRateLimit } from "@/lib/server/rate-limit";
@@ -8,13 +9,20 @@ import { executeEmployeeRegistration } from "@/lib/server/auth-registration";
 import {
   accountAuthConfigurationError,
   adminAuthConfigurationError,
-  createSupabaseAuthClient,
+  createSupabasePkceAuthClient,
   getMissingRegistrationEnvVars,
   removeSupabaseAuthUser,
 } from "@/lib/server/supabase-auth";
 import { serializeSessionUser } from "@/lib/auth/session";
+import { getAuthCallbackUrl } from "@/lib/auth/site-origin";
+import { isSameOriginMutation } from "@/lib/auth/csrf";
+import { createSupabasePkceStorage } from "@/lib/server/supabase-pkce-storage";
+import { isSupportedLocale } from "@/lib/i18n/locales";
+import { getAuthModeStatus } from "@/lib/auth/mode";
+import { registerLocalEmployee } from "@/lib/server/local-auth";
 
 const schema = z.object({
+  locale: z.string().optional(),
   code: z.string().trim().min(4).max(64),
   name: z.string().trim().min(1).max(100),
   email: z.string().trim().email().max(254),
@@ -22,13 +30,18 @@ const schema = z.object({
 });
 
 export async function POST(req: Request) {
+  if (!isSameOriginMutation(req)) return Response.json({ error: "FORBIDDEN_ORIGIN" }, { status: 403 });
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "INVALID_REQUEST" }, { status: 400 });
   const body = parsed.data;
+  const locale = isSupportedLocale(body.locale) ? body.locale : "en";
   if (body.password.length < 12) return Response.json({ error: "WEAK_PASSWORD" }, { status: 400 });
 
   const email = body.email.toLowerCase();
   const code = body.code.toUpperCase();
+  const authMode = getAuthModeStatus();
+  if (!authMode.mode) return Response.json({ error: authMode.error }, { status: 503 });
+  if (authMode.mode === "local") return registerLocalEmployee({ code, email, name: body.name, password: body.password });
 
   const result = await executeEmployeeRegistration(email, {
     getConfigError: () => {
@@ -63,12 +76,13 @@ export async function POST(req: Request) {
       return null;
     },
     signUpWithSupabase: async (targetEmail) => {
-      const { data, error } = await createSupabaseAuthClient().auth.signUp({
+      const storage = createSupabasePkceStorage(await cookies());
+      const { data, error } = await createSupabasePkceAuthClient(storage).auth.signUp({
         email: targetEmail,
         password: body.password,
         options: {
           data: { full_name: body.name },
-          emailRedirectTo: process.env.NEXT_PUBLIC_SITE_URL?.trim(),
+          emailRedirectTo: getAuthCallbackUrl(locale, "signup"),
         },
       });
       return { user: data.user, session: data.session, error };

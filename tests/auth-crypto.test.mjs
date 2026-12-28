@@ -14,12 +14,13 @@ function signRawPayload(rawBody) {
   return `${header}.${body}.${sig}`;
 }
 
-test("password hashes verify only the original password", () => {
-  const encoded = hashPassword("correct horse battery staple");
-  assert.match(encoded, /^scrypt\$/);
-  assert.equal(verifyPassword("correct horse battery staple", encoded), true);
-  assert.equal(verifyPassword("wrong password", encoded), false);
-  assert.equal(verifyPassword("anything", "malformed"), false);
+test("Argon2id password hashes verify only the original password and retain legacy scrypt support", async () => {
+  const encoded = await hashPassword("correct horse battery staple");
+  assert.match(encoded, /^\$argon2id\$v=19\$/);
+  assert.equal(await verifyPassword("correct horse battery staple", encoded), true);
+  assert.equal(await verifyPassword("wrong password", encoded), false);
+  assert.equal(await verifyPassword("anything", "malformed"), false);
+  assert.equal(await verifyPassword("correct horse battery staple", "scrypt$abc$not-a-valid-hash"), false);
 });
 
 test("session tokens are signed and reject tampering and expiry", () => {

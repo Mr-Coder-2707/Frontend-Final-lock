@@ -24,7 +24,7 @@ function makeCompanyDeps(overrides = {}) {
     consumeRateLimit: async () => true,
     checkExistingConflicts: async () => null,
     signUpWithSupabase: async () => ({
-      user: { id: "supa-new-1", identities: [{ id: "id-1" }] },
+      user: { id: "supa-new-1", identities: [{ id: "id-1" }], email_confirmed_at: "2026-01-01T00:00:00Z" },
       session: { access_token: "tok" },
       error: null,
     }),
@@ -112,8 +112,9 @@ test("successful company and employee registration return 201 RegistrationResult
     }),
   );
   assert.equal(companyRes.status, 201);
-  assert.equal(companyRes.body.emailConfirmationRequired, false);
-  assert.equal(cookieSet, true);
+  assert.equal(companyRes.body.emailConfirmationRequired, true);
+  assert.equal(companyRes.body.user, null);
+  assert.equal(cookieSet, false);
 
   const employeeRes = await executeEmployeeRegistration(
     "emp@example.com",
@@ -256,7 +257,7 @@ test("session renewal triggers only past threshold and enforces absolute maximum
   assert.equal(rememberPayload.absExp, t0 + SESSION_ABSOLUTE_MAX_AGE_REMEMBER);
 });
 
-test("resolveSession rejects expired sessions, inactive users, and company mismatches without renewal", async () => {
+test("resolveSession rejects expired sessions, pending/inactive users, and company mismatches without renewal", async () => {
   const t0 = 1_700_000_000;
   const expiredToken = signToken({ sub: "u1", companyId: "c1", role: "ANALYST" }, 60, t0);
   const validToken = signToken({ sub: "u1", companyId: "c1", role: "ANALYST" }, SESSION_MAX_AGE, t0);
@@ -288,6 +289,18 @@ test("resolveSession rejects expired sessions, inactive users, and company misma
     { renew: true, nowSeconds: t0 + 6 * 86_400 },
   );
   assert.equal(inactiveRes, null);
+  assert.equal(renewed, false);
+
+  const pendingRes = await resolveSession(
+    {
+      getCookieToken: async () => validToken,
+      findUserById: async () => ({ id: "u1", companyId: "c1", role: "ANALYST", status: "PENDING" }),
+      serializeUser: (u) => u,
+      setSessionCookie: async () => { renewed = true; },
+    },
+    { renew: true, nowSeconds: t0 + 6 * 86_400 },
+  );
+  assert.equal(pendingRes, null);
   assert.equal(renewed, false);
 
   const mismatchRes = await resolveSession(

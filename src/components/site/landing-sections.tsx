@@ -110,7 +110,7 @@ export function SolutionsSection() {
           {SOLUTION_ICONS.map((Icon, index) => (
             <Reveal key={index} delay={index * 60} className="h-full">
               <div className="flex h-full items-start gap-4 rounded-xl border border-border bg-card p-5">
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-forest-800 text-cream">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-forest-800 text-[#f9f5ec]">
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
@@ -239,7 +239,7 @@ export function PricingSection() {
                   )}
                 >
                   {featured ? (
-                    <span className="absolute -top-3 start-6 rounded-full bg-forest-800 px-3 py-1 text-xs font-semibold text-cream">
+                    <span className="absolute -top-3 start-6 rounded-full bg-forest-800 px-3 py-1 text-xs font-semibold text-[#f9f5ec]">
                       {t("landing.pricing.mostPopular")}
                     </span>
                   ) : null}
