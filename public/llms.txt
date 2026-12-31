@@ -1,36 +1,34 @@
 # CARBONA
 
-> CARBONA (كربونة) presents carbon-footprint management and environmental-intelligence tools for Egyptian industry.
-> Identity note: CARBONA (carbona.me) is an Egyptian industrial ClimateTech software platform and is not affiliated with Carbona household cleaners (carbona.com) or unrelated businesses with similar names.
+> CARBONA (كربونة) is an Egyptian ClimateTech platform for industrial carbon footprint management and environmental intelligence. It helps industrial businesses measure, understand and reduce their carbon footprint.
 
-## Public website
+## Company
 
-- Canonical landing pages: `/en` (English) and `/ar` (Arabic).
-- The home page describes CARBONA's carbon-accounting workflow, product capabilities, industry focus, pricing approach, and common carbon-accounting questions.
-- Product information covers activity-data collection, Scope 1, 2, and 3 emissions, analysis, recommendations, and reporting.
-- The site describes local compliance support for Egyptian businesses. It does not publish specific customer results, certifications, or testimonials.
+- [About CARBONA](https://carbona.me/en/about): Company profile, mission, technology and frequently asked questions.
+- [عن كربونة](https://carbona.me/ar/about): Arabic company profile.
+- [Meet the team](https://carbona.me/en/team): Published team profiles.
+- [فريق كربونة](https://carbona.me/ar/team): Arabic team page.
 
-## Explore
+## Platform
 
-- [English Home](https://www.carbona.me/en)
-- [Arabic Home](https://www.carbona.me/ar)
-- [Product](https://www.carbona.me/en#product)
-- [Solutions](https://www.carbona.me/en#solutions)
-- [Resources and FAQ](https://www.carbona.me/en#resources)
-- [Pricing](https://www.carbona.me/en#pricing)
-- [Contact](https://www.carbona.me/en#contact)
+- [English home](https://carbona.me/en)
+- [Arabic home](https://carbona.me/ar)
+- [Product](https://carbona.me/en#product): Activity data, emissions calculations, analysis and reporting.
+- [Solutions](https://carbona.me/en#solutions): Industrial use cases.
+- [Resources](https://carbona.me/en#resources): Carbon accounting information.
+- [Arabic resources](https://carbona.me/ar#resources)
 
-## Gallery
+## Public resources
 
-The gallery is available on a separate page in English and Arabic. It contains generated promotional artwork supplied for CARBONA. Dashboard imagery is conceptual artwork, not a verified screenshot of the live platform.
-
-- [English gallery](https://www.carbona.me/en/gallery)
-- [Arabic gallery](https://www.carbona.me/ar/gallery)
-
-## Service availability
-
-The public marketing page works without service connections. Sign-in, account management, organization data, reports, and AI features require separately configured backend or AI service URLs. No AI response is generated when that service is disconnected.
+- [English gallery](https://carbona.me/en/gallery)
+- [Arabic gallery](https://carbona.me/ar/gallery)
 
 ## Contact
 
 - Email: Carbona.info@gmail.com
+- Phone: +20 11 55328297
+- [Contact](https://carbona.me/en#contact)
+
+## Notes
+
+Scope 1, 2 and 3 analysis depends on the activity data and emission factors used. Device monitoring depends on supported hardware and configuration. Gallery artwork is illustrative. The website does not publish specific customer results or certifications.
