@@ -40,7 +40,7 @@ export function LandingNavbar() {
         <Link
           href="/"
           className="shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-ring"
-          aria-label={t("common.appName")}
+          aria-label="كربونة"
         >
           <Logo tone="dark" size="sm" />
         </Link>

@@ -8,6 +8,7 @@ import {
   DEFAULT_LOCALE,
   extractLocaleFromPathname,
   localizedPath,
+  resolveLocalizedHref,
   stripLocalePrefix,
   type SupportedLocale,
 } from "@/lib/i18n/locales";
@@ -15,6 +16,7 @@ import {
 type RouterState = {
   path: string;
   locale: SupportedLocale;
+  pendingLocale: { locale: SupportedLocale; fromPath: string | null } | null;
   setPath: (path: string) => void;
   setLocale: (locale: SupportedLocale) => void;
 };
@@ -34,6 +36,7 @@ function initialLocale(): SupportedLocale {
 export const useRouterStore = create<RouterState>((set) => ({
   path: initialPath(),
   locale: initialLocale(),
+  pendingLocale: null,
   setPath: (path) => set({ path }),
   setLocale: (locale) => set({ locale }),
 }));
@@ -51,14 +54,27 @@ export function sanitizeRedirectPath(
   return stripLocalePrefix(trimmed);
 }
 
-export function navigate(path: string, replace = false) {
-  const { locale } = useRouterStore.getState();
-  const targetLocale = extractLocaleFromPathname(path) ?? locale;
-  const target = localizedPath(targetLocale, path);
-  const logicalPath = stripLocalePrefix(target);
+function resolveNavigationHref(path: string, pathname: string | null, locale: SupportedLocale) {
+  const suffixIndex = path.search(/[?#]/);
+  const route = suffixIndex < 0 ? path : path.slice(0, suffixIndex);
+  const suffix = suffixIndex < 0 ? "" : path.slice(suffixIndex);
+  return `${resolveLocalizedHref(route, pathname, locale)}${suffix}`;
+}
 
-  useRouterStore.getState().setLocale(targetLocale);
-  useRouterStore.getState().setPath(logicalPath);
+export function navigate(path: string, replace = false) {
+  const { locale, pendingLocale } = useRouterStore.getState();
+  const pathname = typeof window !== "undefined" ? window.location.pathname : null;
+  const target = resolveNavigationHref(path, pendingLocale ? `/${pendingLocale.locale}` : pathname, locale);
+  const targetLocale = extractLocaleFromPathname(target.split(/[?#]/, 1)[0]) ?? locale;
+  const logicalPath = stripLocalePrefix(target.split(/[?#]/, 1)[0]);
+
+  useRouterStore.setState({
+    locale: targetLocale,
+    path: logicalPath,
+    ...(pendingLocale && targetLocale !== pendingLocale.locale
+      ? { pendingLocale: { locale: targetLocale, fromPath: pathname } }
+      : {}),
+  });
 
   if (nextRouterRef) {
     if (replace) {
@@ -82,11 +98,18 @@ export function switchLocaleRoute(newLocale: SupportedLocale) {
   const currentPathname =
     typeof window !== "undefined" ? window.location.pathname : useRouterStore.getState().path;
   const logicalPath = stripLocalePrefix(currentPathname);
-  const search = typeof window !== "undefined" ? window.location.search : "";
-  const target = `${localizedPath(newLocale, logicalPath)}${search}`;
+  const suffix = typeof window !== "undefined" ? `${window.location.search}${window.location.hash}` : "";
+  const target = `${localizedPath(newLocale, logicalPath)}${suffix}`;
+  const previousPending = useRouterStore.getState().pendingLocale;
+  const currentLocale = extractLocaleFromPathname(currentPathname);
 
-  useRouterStore.getState().setLocale(newLocale);
-  useRouterStore.getState().setPath(logicalPath);
+  useRouterStore.setState({
+    locale: newLocale,
+    path: logicalPath,
+    pendingLocale: !previousPending && currentLocale === newLocale
+      ? null
+      : { locale: newLocale, fromPath: typeof window !== "undefined" ? currentPathname : null },
+  });
 
   if (nextRouterRef) {
     nextRouterRef.push(target);
@@ -102,6 +125,7 @@ export function switchLocaleRoute(newLocale: SupportedLocale) {
 export function RouterSync({ initialLocale: serverLocale }: { initialLocale?: SupportedLocale }) {
   const pathname = usePathname();
   const router = useRouter();
+  const pendingLocale = useRouterStore((state) => state.pendingLocale);
 
   useEffect(() => {
     nextRouterRef = router;
@@ -111,19 +135,43 @@ export function RouterSync({ initialLocale: serverLocale }: { initialLocale?: Su
   }, [router]);
 
   useEffect(() => {
+    const onPopState = () => {
+      if (!useRouterStore.getState().pendingLocale) return;
+      const locale = extractLocaleFromPathname(window.location.pathname);
+      if (locale) useRouterStore.setState({ pendingLocale: { locale, fromPath: null } });
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  useEffect(() => {
     if (!pathname) return;
     const urlLocale = extractLocaleFromPathname(pathname) ?? serverLocale ?? DEFAULT_LOCALE;
     const logicalPath = stripLocalePrefix(pathname);
     const store = useRouterStore.getState();
-    if (store.locale !== urlLocale) store.setLocale(urlLocale);
-    if (store.path !== logicalPath) store.setPath(logicalPath);
+    // A newer switch may have started since this render. Its destination wins.
+    if (store.pendingLocale !== pendingLocale) return;
+    // Switching back to the current URL can leave an older push in flight.
+    // Wait for a pathname change before treating that switch as confirmed.
+    const confirmed = pendingLocale && urlLocale === pendingLocale.locale
+      && pathname !== pendingLocale.fromPath
+      && (typeof window === "undefined" || window.location.pathname === pathname);
+    if (confirmed) {
+      useRouterStore.setState({ pendingLocale: null });
+    }
+    if ((!pendingLocale || confirmed) && store.locale !== urlLocale) {
+      store.setLocale(urlLocale);
+    }
+    if (!pendingLocale || confirmed) {
+      if (store.path !== logicalPath) store.setPath(logicalPath);
+    }
 
     // Upgrade legacy hash deep links (e.g. /en#/dashboard -> /en/dashboard).
     if (typeof window !== "undefined" && window.location.hash.startsWith("#/")) {
       const hashTarget = sanitizeRedirectPath(window.location.hash.slice(1), "/");
       router.replace(localizedPath(urlLocale, hashTarget));
     }
-  }, [pathname, serverLocale, router]);
+  }, [pathname, serverLocale, router, pendingLocale]);
 
   return null;
 }
@@ -144,8 +192,9 @@ export function useScrollTopOnNavigate(path: string) {
 type LinkProps = React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string };
 
 export function Link({ href, children, onClick, ...rest }: LinkProps) {
-  const locale = useRouterStore((s) => s.locale);
-  const localizedHref = localizedPath(extractLocaleFromPathname(href) ?? locale, href);
+  const pathname = usePathname();
+  const fallbackLocale = useRouterStore((s) => s.locale);
+  const localizedHref = resolveNavigationHref(href, pathname, fallbackLocale);
 
   const handle = useCallback(
     (e: React.MouseEvent<HTMLAnchorElement>) => {

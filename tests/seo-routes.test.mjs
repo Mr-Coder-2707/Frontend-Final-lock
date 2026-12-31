@@ -8,6 +8,28 @@ delete process.env.VERCEL_URL;
 const sitemap = (await import("../src/app/sitemap.ts")).default;
 const robots = (await import("../src/app/robots.ts")).default;
 const { buildGalleryMetadata, buildLandingMetadata, buildSubpageMetadata } = await import("../src/lib/seo.ts");
+const { buildLandingStructuredData } = await import("../src/lib/seo.ts");
+const { ar } = await import("../src/lib/i18n/ar.ts");
+
+test("Arabic homepage connects the brand to industrial carbon management", () => {
+  const metadata = buildLandingMetadata("ar");
+  const graph = buildLandingStructuredData("ar")["@graph"];
+  const organization = graph.find((item) => item["@type"] === "Organization");
+  const website = graph.find((item) => item["@type"] === "WebSite");
+  assert.match(`${ar.landing.hero.titleA} ${ar.landing.hero.titleB}`, /كربونة CARBONA.*البصمة الكربونية/);
+  assert.match(ar.landing.hero.subtitle, /الشركات الصناعية/);
+  assert.match(metadata.title, /كربونة CARBONA/);
+  assert.match(metadata.description, /كربونة \(CARBONA\)/);
+  assert.equal(metadata.alternates.canonical, "https://carbona.example/ar");
+  assert.equal(metadata.robots.index, true);
+  assert.equal(metadata.openGraph.url, metadata.alternates.canonical);
+  for (const entity of [organization, website]) {
+    assert.equal(entity.name, "CARBONA");
+    assert.equal(entity.alternateName, "كربونة");
+    assert.equal(entity.url, "https://carbona.example");
+  }
+  assert.equal(buildLandingMetadata("en").alternates.canonical, "https://carbona.example/en");
+});
 
 test("public localized routes emit page-specific social metadata", () => {
   const routes = [

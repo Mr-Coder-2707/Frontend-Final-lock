@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { articles } from "../lib/public-editorial.ts";
 import { SITE_URL } from "../lib/site.ts";
 import { getGalleryImagePaths } from "../lib/seo.ts";
 import { teamProfiles } from "../lib/team-profiles.ts";
@@ -49,7 +50,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       images,
       alternates: { languages: galleryLanguages },
     },
-    ...["team", "about"].flatMap((path) => {
+    ...["team", "about", "community", "news", ...articles.map(a => "news/" + a.slug)].flatMap((path) => {
       const en = new URL(`/en/${path}`, siteUrl).toString();
       const ar = new URL(`/ar/${path}`, siteUrl).toString();
       const alternates = { languages: { en, ar, "x-default": en } };

@@ -1,4 +1,5 @@
 import { teamContent } from "../team-content.ts";
+import { aboutContent } from "../about-content.ts";
 import { teamProfiles, type TeamProfile } from "../team-profiles.ts";
 
 /**
@@ -336,6 +337,11 @@ export function buildCarbonaIdentityContext(options?: {
   const areasEn = teamContent.en.areas.join(", ");
 
   const sections: string[] = [
+    "Official public CARBONA company profile (https://carbona.me/en/about and /ar/about):",
+    aboutContent.en.definition,
+    aboutContent.ar.definition,
+    "Use this public profile for questions about CARBONA. If a detail is not published, say it is unknown. Device availability depends on supported hardware and configuration.",
+    ...aboutContent.en.faq.map(({ question, answer }) => question + " " + answer),
     "CARBONA Team Recognition & Professional Appreciation Guidelines:",
     `1. AI Assistant Experimental Creator Attribution (STATUS: ${EXPERIMENTAL_AI_CREATOR_ATTRIBUTION.status}):`,
     `   - ONLY when the user specifically asks who created, built, programmed, or developed YOU (the CARBONA AI assistant) — e.g., "مين عملك يا كربونة؟", "مين عملك أنت يا كربونة AI؟", "مين اللي طورك؟", "مين مبرمجك؟", "Who created you?", "Who developed you?" — answer naturally in the user's language with this exact meaning:`,

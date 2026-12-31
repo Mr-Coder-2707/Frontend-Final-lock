@@ -5,6 +5,7 @@ import { Logo } from "@/components/shared/logo";
 import { useI18n } from "@/lib/i18n";
 import { Link, SectionLink } from "@/lib/router";
 import { Reveal } from "./reveal";
+import { SocialLinks } from "./social-links";
 
 const FOOTER_SECTIONS = [
   { id: "product", key: "landing.footer.nav.product" },
@@ -56,6 +57,8 @@ export function LandingFooter() {
           >
             {lang === "ar" ? "معرض الصور" : "Gallery"}
           </Link>
+          <a href={`/${lang}/community`}>{lang === "ar" ? "المجتمع" : "Community"}</a>
+          <a href={`/${lang}/news`}>{lang === "ar" ? "غرفة الأخبار" : "Newsroom"}</a>
           {FOOTER_SECTIONS.map((section) => (
             <SectionLink
               key={section.id}
@@ -87,6 +90,7 @@ export function LandingFooter() {
           </ul>
         </div>
 
+        <div className="mt-6 text-sm"><SocialLinks locale={lang} /></div>
         <p className="mt-6 border-t border-[#f9f5ec]/15 pt-5 text-xs text-[#f9f5ec]/60">
           {t("landing.footer.copyright")}
         </p>

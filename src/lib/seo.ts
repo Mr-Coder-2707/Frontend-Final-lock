@@ -1,3 +1,4 @@
+import { organizationSocialUrls } from "./social-profiles.ts";
 import type { Metadata } from "next";
 import {
   DEFAULT_LOCALE,
@@ -363,6 +364,7 @@ export function buildLandingStructuredData(locale: SupportedLocale) {
     "@graph": [
       {
         "@type": "Organization",
+        sameAs: organizationSocialUrls,
         ...(rootUrl ? { "@id": `${rootUrl}/#organization` } : {}),
         name: SITE_NAME,
         alternateName: "كربونة",

@@ -31,6 +31,17 @@ export function localizedPath(locale: SupportedLocale, path: string): string {
   return stripped === "/" ? `/${locale}` : `/${locale}${stripped}`;
 }
 
+export function resolveLocalizedHref(
+  href: string,
+  pathname: string | null | undefined,
+  fallbackLocale: SupportedLocale,
+): string {
+  const locale = extractLocaleFromPathname(href)
+    ?? extractLocaleFromPathname(pathname ?? "")
+    ?? fallbackLocale;
+  return localizedPath(locale, href);
+}
+
 const KNOWN_UNPREFIXED_EXACT = new Set([
   "/login",
   "/register",
