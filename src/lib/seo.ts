@@ -103,12 +103,12 @@ export const LOCALE_SEO: Record<
     ogAlt: "CARBONA carbon footprint management platform",
   },
   ar: {
-    title: "إدارة البصمة الكربونية للصناعة المصرية | كربونة",
+    title: "كربونة CARBONA | منصة إدارة البصمة الكربونية للصناعة المصرية",
     description:
-      "تساعد كربونة الشركات الصناعية المصرية على حساب بصمتها الكربونية وفهمها وخفضها من خلال رؤى مدعومة بالذكاء الاصطناعي.",
+      "كربونة (CARBONA) منصة تكنولوجيا مناخية مصرية تساعد الشركات الصناعية على حساب البصمة الكربونية وتحليل الانبعاثات وإعداد تقارير الاستدامة.",
     ogLocale: "ar_EG",
     ogLocaleAlternate: "en_US",
-    ogAlt: "منصة كربونة لإدارة البصمة الكربونية",
+    ogAlt: "منصة كربونة (CARBONA) لإدارة البصمة الكربونية",
   },
 };
 
@@ -368,8 +368,10 @@ export function buildLandingStructuredData(locale: SupportedLocale) {
         alternateName: "كربونة",
         email: "Carbona.info@gmail.com",
         telephone: "+20-11-5532-8297",
+        description:
+          "CARBONA (كربونة) is an Egyptian ClimateTech software platform that helps industrial businesses measure, analyze, report, and reduce their carbon footprint.",
         disambiguatingDescription:
-          "Egyptian ClimateTech software platform for industrial Scope 1, 2, and 3 carbon-footprint management — not affiliated with consumer cleaning brands or unrelated businesses with similar names.",
+          "Egyptian ClimateTech software platform for industrial Scope 1, 2, and 3 carbon-footprint management — distinct from unrelated consumer products and businesses with similar names.",
         areaServed: { "@type": "Country", name: "Egypt" },
         ...(rootUrl ? { url: rootUrl } : {}),
         ...(logoUrl ? { logo: logoUrl } : {}),
